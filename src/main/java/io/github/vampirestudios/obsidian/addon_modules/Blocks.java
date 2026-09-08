@@ -19,7 +19,6 @@ import io.github.vampirestudios.obsidian.registry.OItemComponents;
 import io.github.vampirestudios.obsidian.threadhandlers.data.BlockInitThread;
 import io.github.vampirestudios.obsidian.utils.AddonFormats;
 import io.github.vampirestudios.obsidian.utils.BasicAddonInfo;
-import io.github.vampirestudios.obsidian.utils.Utils;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.TypedDataComponent;
@@ -29,7 +28,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTypes;
@@ -42,7 +40,6 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import static io.github.vampirestudios.obsidian.configPack.ObsidianAddonLoader.*;
 
@@ -54,6 +51,7 @@ public class Blocks implements AddonModule {
 
 		// Before anything reads block.information — a block that declares none gets the template's.
 		applyTemplate(block);
+		SlottedBlockLogic.validate(block);
 
 		Identifier blockId = Identifier.fromNamespaceAndPath(modInfo.modId(), AddonFormats.baseName(file));
 		// Asked before the block is built: a built one that cannot be registered leaves a registry entry
@@ -76,6 +74,13 @@ public class Blocks implements AddonModule {
 			}
 
 			registerToContentRegistries(block, blockId);
+			// ContentRegistries.BLOCKS can intentionally omit derived oxidation ids; the authored source
+			// still belongs to every generated block id for the inspector.
+			io.github.vampirestudios.obsidian.configPack.ContentSources.registered(blockId, block);
+			if (block.getBlockType() == BlockType.OXIDIZING_BLOCK) {
+				getOxidationStageIds(block).forEach(id ->
+						io.github.vampirestudios.obsidian.configPack.ContentSources.registered(id, block));
+			}
 		} catch (Exception e) {
 			// Not getBlockType() — an unknown block_type is one of the things that lands us here,
 			// and re-parsing it would throw straight back out of the handler.
@@ -198,7 +203,9 @@ public class Blocks implements AddonModule {
 				OBE.PAINTING_TABLE.addValidBlock(paintingTable);
 			}
 			case BLOCK, WOOD -> {
-				if (ContainerLogic.isContainer(block)) {
+				if (SlottedBlockLogic.enabled(block)) {
+					registerSlottedBlock(blockId, block, blockProps, itemProps, registry, itemGroup, false);
+				} else if (ContainerLogic.isContainer(block)) {
 					registerContainerBlock(blockId, block, blockProps, itemProps, registry, itemGroup, false);
 				} else if (isDyable(block)) {
 					registerDyableBlock(blockId, block, blockProps, itemProps, registry);
@@ -213,7 +220,9 @@ public class Blocks implements AddonModule {
 				boolean sittable = isSittable(block);
 				boolean powerable = isPowerable(block) || isToggleable(block);
 
-				if (ContainerLogic.isContainer(block)) {
+				if (SlottedBlockLogic.enabled(block)) {
+					registerSlottedBlock(blockId, block, blockProps, itemProps, registry, itemGroup, true);
+				} else if (ContainerLogic.isContainer(block)) {
 					registerContainerBlock(blockId, block, blockProps, itemProps, registry, itemGroup, true);
 				} else if (dyable && sittable) {
 					registerDyableAndSittableHorizontalBlock(blockId, block, blockProps, itemProps, registry);
@@ -472,6 +481,36 @@ public class Blocks implements AddonModule {
 
 	private boolean isToggleable(io.github.vampirestudios.obsidian.api.obsidian.block.Block block) {
 		return block.information != null && block.information.toggleable;
+	}
+
+	/**
+	 * Registers a processing station or a display block, together with the block entity holding its
+	 * slots. These blocks get their own classes so that ordinary Obsidian blocks stay free of block
+	 * entities.
+	 */
+	private void registerSlottedBlock(Identifier blockId, io.github.vampirestudios.obsidian.api.obsidian.block.Block block,
+	                                  BlockBehaviour.Properties props, Item.Properties itemProps,
+	                                  RegistryHelperBlockExpanded registry, ResourceKey<CreativeModeTab> itemGroup, boolean facing) {
+		boolean processing = SlottedBlockLogic.isProcessing(block);
+		// Packs ship their own sounds; give them an event so playSound can find them later.
+		if (processing) {
+			ContentUtils.registerSoundIfNotFound(block.behaviour.processing.workingSound);
+			ContentUtils.registerSoundIfNotFound(block.behaviour.processing.finishedSound);
+		} else if (block.behaviour.showcase != null) {
+			for (var slot : block.behaviour.showcase) {
+				ContentUtils.registerSoundIfNotFound(slot.placeSound);
+				ContentUtils.registerSoundIfNotFound(slot.takeSound);
+			}
+		}
+		Block impl = facing
+				? new HorizontalFacingSlottedBlockImpl(blockId, block, props)
+				: new SlottedBlockImpl(blockId, block, props);
+		Block registered = registry.registerBlock(impl, block, blockId.getPath(), itemProps, itemGroup);
+		REGISTRY_HELPER.registerBlockEntity(FabricBlockEntityTypeBuilder.<SlottedBlockEntity>create(
+				(pos, state) -> processing
+						? new ProcessingBlockEntity(blockId, pos, state, block)
+						: new DisplayBlockEntity(blockId, pos, state, block),
+				registered), blockId.getPath() + "_be");
 	}
 
 	/**

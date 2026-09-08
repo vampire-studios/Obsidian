@@ -1,0 +1,11 @@
+{
+  "name": { "text": "Workshop trial" },
+  "pattern": [["a"]],
+  "keys": { "a": "minecraft:diamond_block" },
+  "anchor": "a",
+  "activator": "minecraft:ender_eye",
+  "feedback_particles": true,
+  "events": {
+    "on_activate": [{ "action": "start_event", "event": "workshop_objectives:workshop_trial" }]
+  }
+}

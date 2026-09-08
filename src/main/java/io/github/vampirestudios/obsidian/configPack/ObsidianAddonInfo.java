@@ -11,6 +11,9 @@ import java.util.Map;
 public class ObsidianAddonInfo extends BaseAddonInfo {
 
 	public int version;
+	/** Opt in to world/session registration through RRE instead of global startup registration. */
+	@SerializedName("server_sync")
+	public boolean serverSync;
 	public Format format = Format.JSON;
 	public Addon addon;
 	public List<Map<String, Dependency>> requires;

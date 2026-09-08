@@ -14,7 +14,27 @@ content/examplepack/item/cheese_stick.json   ->   examplepack:cheese_stick
 | --- | --- |
 | **[Getting Started](./GettingStarted.md)** | Build a working pack from an empty folder, in about ten minutes. |
 | **[Pack Structure](./PackStructure.md)** | Where files go, what `addon.info.json` means, and the directory each format is read from. |
+| **[Server packs](./ServerPacks.md)** | The first RRE session slice, its example pack, and the remaining implementation and runtime checks. |
 | **[Events](./Events.md)** | Making items and blocks *do* things — the shared event and action reference. |
+| **[Authoring tools](./AuthoringTools.md)** | Validate packs, preview rituals and inspect the source of a block or item. |
+
+## Copyable examples
+
+Browse the [example pack catalog](./Examples/README.md) for installation instructions and a choice
+of small tutorials or larger gameplay packs.
+
+| Pack | Demonstrates |
+| --- | --- |
+| [Stoneworks](./Examples/Stoneworks/README.md) | A small crusher-and-press workshop with custom materials and decorative blocks. |
+| [Offering Garden](./Examples/OfferingGarden/README.md) | Three filtered pedestals and a rotating offering pattern. |
+| [Workshop Objectives](./Examples/WorkshopObjectives/README.md) | Delivery, area holding, structure activation, processing objectives, ritual previews and station automation. |
+| [Ember Foundry](./Examples/EmberFoundry/README.md) | A larger seven-station production chain, machine-core assembly, and display trophy. |
+| [Watchtower Defense](./Examples/WatchtowerDefense/README.md) | Three staged encounters, guard defense, a named captain, and a reward quartermaster. |
+| [Advanced Rift](./Examples/AdvancedRift/README.md) | A ritual altar, processing station, portal stability variants, staged waves, and rewards. |
+| [Portal Variants](./Examples/PortalVariants/README.md) | Two independent portals with different destinations, scales, delays, and sounds. |
+| [Processing Stations](./Examples/ProcessingStations/README.md) | Grinders, mixers, furnaces, presses, display furniture, and offerings. |
+| [World Events](./Examples/WorldEvents/README.md) | A basic staged event with waves and a boss bar. |
+| [Session Tutorial](./Examples/SessionTutorial/README.md) | A server pack that demonstrates connection-scoped content. |
 
 ## Formats
 
@@ -47,6 +67,7 @@ content/examplepack/item/cheese_stick.json   ->   examplepack:cheese_stick
 | [Block Set and Wood Types](./formats/WoodTypes.md) | Door, button and sign behaviour and sounds. |
 | [Voxel Shapes](./formats/VoxelShapes.md) | Collision box, selection outline, and face culling. |
 | [Chisel Mappings](./formats/ChiselMappings.md) | Tools that convert one block into another. |
+| [Processing Stations](./formats/ProcessingStations.md) | Typed one- or two-input stations with optional fuel and inline recipes. |
 
 ### World
 

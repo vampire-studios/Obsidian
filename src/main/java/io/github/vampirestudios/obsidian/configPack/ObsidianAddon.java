@@ -3,7 +3,6 @@ package io.github.vampirestudios.obsidian.configPack;
 import io.github.vampirestudios.obsidian.Obsidian;
 import io.github.vampirestudios.obsidian.api.obsidian.IAddonPack;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.packs.FilePackResources;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PathPackResources;
@@ -46,11 +45,9 @@ public class ObsidianAddon implements IAddonPack {
 	public PackResources getVirtualResourcePack() {
 		PackLocationInfo packLocationInfo = new PackLocationInfo(obsidianAddonInfo.addon.folderName, Component.literal(getObsidianDisplayName()),
 				PackSource.BUILT_IN, Optional.empty());
-		if (file.getParentFile() == null) return null;
-		if (file.getParentFile().isDirectory())
-			return new PathPackResources(packLocationInfo, file.getParentFile().toPath());
-		else
-			return new FilePackResources(packLocationInfo, new FilePackResources.SharedZipFileAccess(this.file), obsidianAddonInfo.addon.id);
+		if (file == null) return null;
+		// ZIP metadata also lives in a real directory, materialized by AddonPackSource.
+		return new PathPackResources(packLocationInfo, file.toPath().toAbsolutePath().getParent());
 	}
 
 	@Override

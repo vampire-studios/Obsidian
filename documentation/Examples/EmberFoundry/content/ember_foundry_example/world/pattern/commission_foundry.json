@@ -1,0 +1,42 @@
+{
+  "pattern": [
+    [
+      "P"
+    ]
+  ],
+  "keys": {
+    "P": "ember_foundry_example:commissioning_plinth"
+  },
+  "anchor": "P",
+  "activator": "minecraft:stick",
+  "offerings": [
+    {
+      "key": "P",
+      "slot": 0,
+      "item": "ember_foundry_example:machine_core"
+    }
+  ],
+  "events": {
+    "on_activate": [
+      {
+        "action": "give_item",
+        "item": "ember_foundry_example:foundry_seal",
+        "count": 1
+      },
+      {
+        "action": "play_sound_at",
+        "sound": "minecraft:block.amethyst_block.chime"
+      },
+      {
+        "action": "send_message",
+        "message": "Commission complete. Your Foundry Seal can be displayed on this plinth."
+      }
+    ],
+    "on_fail": [
+      {
+        "action": "send_message",
+        "message": "Place a Machine Core on the plinth, then click it with a stick."
+      }
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "information": {
+    "name": "Conductor Coil",
+    "item_properties": {
+      "item_group": "ember_foundry_example:main"
+    }
+  },
+  "rendering": {
+    "item_model": "minecraft:item/nautilus_shell"
+  },
+  "lore": [
+    "Combine with two Alloy Plates in the Assembly Bench."
+  ]
+}

@@ -4,7 +4,11 @@ import io.github.vampirestudios.obsidian.BaseGson;
 import io.github.vampirestudios.obsidian.api.obsidian.item.Item;
 import io.github.vampirestudios.obsidian.api.obsidian.item.UseActions;
 import io.github.vampirestudios.obsidian.api.obsidian.menu.CustomMenuConfig;
+import io.github.vampirestudios.obsidian.api.obsidian.world.Portal;
 import io.github.vampirestudios.obsidian.minecraft.CrateMenus;
+import io.github.vampirestudios.obsidian.addon_modules.Portals;
+import io.github.vampirestudios.obsidian.minecraft.obsidian.PortalEntity;
+import io.github.vampirestudios.obsidian.minecraft.obsidian.PortalStabilityManager;
 import io.github.vampirestudios.obsidian.registry.ContentRegistries;
 import io.github.vampirestudios.obsidian.registry.OItemComponents;
 import net.minecraft.core.BlockPos;
@@ -69,7 +73,7 @@ public class EventActionHandler {
 	private static final Set<String> POSITIONAL_ACTIONS = Set.of(
 			"set_block", "set_block_at_pos", "fill_blocks", "set_block_property", "spawn_loot", "play_sound_at",
 			"spawn_entity", "drop_item", "spawn_particles_at", "strike_lightning",
-			"start_event", "advance_event", "stop_event");
+			"start_event", "advance_event", "stop_event", "open_portal", "place_portal", "set_portal_stability");
 
 	/** Actions that need both a player and the block they clicked. */
 	private static final Set<String> USE_ON_ACTIONS = Set.of("convert_item");
@@ -351,6 +355,9 @@ public class EventActionHandler {
 			case "drop_item" -> dropItemAction(ctx, actionConfig);
 			case "spawn_particles_at" -> spawnParticlesAtAction(ctx, actionConfig);
 			case "strike_lightning" -> strikeLightningAction(ctx, actionConfig);
+			case "open_portal" -> openPortalAction(ctx, actionConfig);
+			case "place_portal" -> placePortalAction(ctx, actionConfig);
+			case "set_portal_stability" -> setPortalStabilityAction(ctx, actionConfig);
 			case "start_event", "advance_event", "stop_event" -> worldEventAction(ctx, action, actionConfig);
 			default -> LOGGER.warn("Unknown positional action: {}", action);
 		}
@@ -384,6 +391,92 @@ public class EventActionHandler {
 		Block target = resolveBlock(actionConfig);
 		if (target == null) return;
 		level.setBlockAndUpdate(pos, target.defaultBlockState());
+	}
+
+	private static void openPortalAction(InteractionContext ctx, Map<String, Object> actionConfig) {
+		ServerLevel level = ctx.serverLevel();
+		if (level == null || ctx.pos() == null) return;
+
+		String rawId = (String) actionConfig.get("portal");
+		if (rawId == null) {
+			LOGGER.warn("open_portal action is missing the required \"portal\" id.");
+			return;
+		}
+
+		Identifier id;
+		try {
+			id = Identifier.parse(rawId);
+		} catch (Exception exception) {
+			LOGGER.warn("open_portal action has an invalid portal id: {}", rawId);
+			return;
+		}
+
+		Portal portal = ContentRegistries.PORTALS.getValue(id);
+		if (portal == null) {
+			LOGGER.warn("open_portal action names unknown portal {}.", id);
+			return;
+		}
+
+		if (!Portals.openAt(level, ctx.pos(), portal)) {
+			LOGGER.warn("Portal {} could not find a valid frame at {}.", id, ctx.pos());
+		}
+	}
+
+	/**
+	 * Tears a free-standing portal open where the event is, needing no frame and no ground — which is
+	 * what makes a rift something an event can simply cause to happen.
+	 */
+	private static void placePortalAction(InteractionContext ctx, Map<String, Object> actionConfig) {
+		ServerLevel level = ctx.serverLevel();
+		if (level == null || ctx.pos() == null) return;
+
+		Portal portal = resolvePortal(actionConfig, "place_portal");
+		if (portal == null) return;
+		if (portal.freeStanding == null) {
+			LOGGER.warn("place_portal names {}, which declares no free_standing form.", portal.id);
+			return;
+		}
+
+		BlockPos at = ctx.pos().offset(
+				((Number) actionConfig.getOrDefault("x", 0)).intValue(),
+				((Number) actionConfig.getOrDefault("y", 0)).intValue(),
+				((Number) actionConfig.getOrDefault("z", 0)).intValue());
+		float yaw = ((Number) actionConfig.getOrDefault("yaw", 0)).floatValue();
+		PortalEntity.place(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, yaw, portal);
+	}
+
+	/** The portal a portal action names, or null when it names none that exists. */
+	private static @Nullable Portal resolvePortal(Map<String, Object> actionConfig, String action) {
+		String rawId = (String) actionConfig.get("portal");
+		if (rawId == null) {
+			LOGGER.warn("{} action is missing the required \"portal\" id.", action);
+			return null;
+		}
+		Identifier id;
+		try {
+			id = Identifier.parse(rawId);
+		} catch (Exception exception) {
+			LOGGER.warn("{} action has an invalid portal id: {}", action, rawId);
+			return null;
+		}
+		Portal portal = ContentRegistries.PORTALS.getValue(id);
+		if (portal == null) LOGGER.warn("{} action names unknown portal {}.", action, id);
+		return portal;
+	}
+
+	private static void setPortalStabilityAction(InteractionContext ctx, Map<String, Object> actionConfig) {
+		ServerLevel level = ctx.serverLevel();
+		if (level == null || ctx.pos() == null) return;
+
+		Object rawValue = actionConfig.get("value");
+		if (!(rawValue instanceof Number number)) {
+			LOGGER.warn("set_portal_stability action needs a numeric \"value\".");
+			return;
+		}
+
+		if (!PortalStabilityManager.set(level, ctx.pos(), number.intValue())) {
+			LOGGER.warn("No stable portal is running at {}.", ctx.pos());
+		}
 	}
 
 	private static void setBlockAtPosAction(Level level, BlockPos pos, Map<String, Object> actionConfig,

@@ -1,0 +1,143 @@
+{
+  "name": "Hold the Line",
+  "radius": 32,
+  "time_limit": 7200,
+  "unique": true,
+  "cooldown": 600,
+  "bar": {
+    "color": "yellow"
+  },
+  "fail_when": {
+    "guard_dies": true,
+    "block_broken": true
+  },
+  "stages": [
+    {
+      "name": "Get ready: 15 seconds",
+      "advance_when": {
+        "duration": 300
+      },
+      "on_enter": [
+        {
+          "action": "send_message",
+          "message": "Protect the villager and the Siege Muster Marker."
+        }
+      ]
+    },
+    {
+      "name": "Protect the lookout",
+      "wave": {
+        "spread": 6,
+        "spawns": [
+          {
+            "entity": "minecraft:villager",
+            "name": "Watchtower Lookout",
+            "guard": true,
+            "attributes": {
+              "minecraft:max_health": 60
+            }
+          },
+          {
+            "entity": "minecraft:husk",
+            "count": 3
+          }
+        ]
+      },
+      "advance_when": {
+        "wave_cleared": true
+      }
+    },
+    {
+      "name": "Reinforcements",
+      "wave": {
+        "spread": 10,
+        "interval": 30,
+        "per_player": 0.25,
+        "spawns": [
+          {
+            "entity": "minecraft:husk",
+            "count": 4
+          },
+          {
+            "entity": "minecraft:pillager",
+            "count": 2
+          }
+        ]
+      },
+      "advance_when": {
+        "wave_cleared": true
+      }
+    },
+    {
+      "name": "Last assault",
+      "wave": {
+        "spread": 10,
+        "spawns": [
+          {
+            "entity": "minecraft:vindicator",
+            "count": 1
+          },
+          {
+            "entity": "minecraft:husk",
+            "count": 3
+          }
+        ]
+      },
+      "advance_when": {
+        "wave_cleared": true
+      }
+    }
+  ],
+  "rewards": {
+    "participation": [
+      {
+        "action": "give_item",
+        "item": "watchtower_example:service_token",
+        "count": 4
+      }
+    ],
+    "threshold": 3,
+    "contribution": [
+      {
+        "action": "give_item",
+        "item": "watchtower_example:veteran_badge",
+        "count": 1
+      }
+    ],
+    "top": [
+      {
+        "action": "give_item",
+        "item": "watchtower_example:service_token",
+        "count": 2
+      }
+    ]
+  },
+  "cancel_when_empty": true,
+  "persist": false,
+  "events": {
+    "on_start": [
+      {
+        "action": "send_message",
+        "message": "Hold the Line begins. Stay near the marker."
+      }
+    ],
+    "on_complete": [
+      {
+        "action": "send_message",
+        "message": "Encounter complete. Rewards have been distributed."
+      }
+    ],
+    "on_fail": [
+      {
+        "action": "send_message",
+        "message": "Encounter failed: time expired or a protected objective was lost."
+      }
+    ],
+    "on_cancel": [
+      {
+        "action": "send_message",
+        "message": "Encounter cancelled. Return after its cooldown to try again."
+      }
+    ]
+  }
+}

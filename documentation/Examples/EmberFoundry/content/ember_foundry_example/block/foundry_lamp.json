@@ -1,0 +1,19 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Foundry Lamp",
+    "item_properties": {
+      "item_group": "ember_foundry_example:main"
+    },
+    "block_properties": {
+      "hardness": 2,
+      "resistance": 6,
+      "translucent": false,
+      "mineable": "pickaxe",
+      "luminance": 12
+    }
+  },
+  "rendering": {
+    "model": "minecraft:block/glowstone"
+  }
+}

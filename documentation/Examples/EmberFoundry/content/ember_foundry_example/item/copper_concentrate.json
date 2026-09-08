@@ -1,0 +1,14 @@
+{
+  "information": {
+    "name": "Copper Concentrate",
+    "item_properties": {
+      "item_group": "ember_foundry_example:main"
+    }
+  },
+  "rendering": {
+    "item_model": "minecraft:item/glowstone_dust"
+  },
+  "lore": [
+    "Smelt in the Reduction Kiln."
+  ]
+}

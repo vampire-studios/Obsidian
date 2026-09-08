@@ -1,0 +1,8 @@
+{
+  "name": { "text": "Workshop beacon" },
+  "pattern": [[" a ", "sss"]],
+  "keys": { "a": "minecraft:emerald_block", "s": "minecraft:stone" },
+  "anchor": "a",
+  "activator": "minecraft:stick",
+  "feedback_particles": true
+}

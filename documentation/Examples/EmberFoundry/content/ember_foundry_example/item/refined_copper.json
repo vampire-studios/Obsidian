@@ -1,0 +1,14 @@
+{
+  "information": {
+    "name": "Refined Copper",
+    "item_properties": {
+      "item_group": "ember_foundry_example:main"
+    }
+  },
+  "rendering": {
+    "item_model": "minecraft:item/copper_ingot"
+  },
+  "lore": [
+    "Combine three with one iron ingot in the Alloy Mixer."
+  ]
+}

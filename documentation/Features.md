@@ -13,8 +13,13 @@ Where each part of Obsidian stands. Documented features link to their page.
 * [Ranged weapons](./formats/RangedWeapons.md) — bows, shortbows, crossbows, heavy crossbows, tridents
 * [Projectiles](./formats/Projectiles.md) — thrown items and custom arrows, with their own flight,
   trails, impact events and 3D models; bows and crossbows can name their own ammunition
-* [Portals](./formats/Portals.md) — frames linking two dimensions, with the far side built on arrival
-* [Patterns](./formats/Patterns.md) — block shapes that summon, transform or trigger when built and activated
+* [Portals](./formats/Portals.md) — frames linking two dimensions, with the far side built on arrival,
+  optional stability decay, threshold-based portal variants, one-way and single-use portals, and
+  free-standing rifts that need no frame at all
+* [Patterns](./formats/Patterns.md) — block shapes that summon, transform or trigger when built and activated,
+  with optional display offerings
+* [Processing stations](./formats/ProcessingStations.md) — typed one- or two-input stations with optional
+  fuel, custom pacing, and inline recipes
 * [World events](./formats/WorldEvents.md) — staged fights and sieges with a boss bar, mob waves with
   equipment and stats, guards to protect, tiered rewards, failure conditions, and
   [rifts](./formats/WorldEvents.md#rifts) built from an event, a portal and a block
@@ -44,12 +49,13 @@ Where each part of Obsidian stands. Documented features link to their page.
 
 * Scripting (`.obs` scripts and the script manager)
 * Block `behaviour` — `seat`, `placement`, `power_source`, `repeater`,
-  [`container`](./formats/Blocks.md#containers) and [`lock`](./formats/Blocks.md#locks) are implemented;
-  `showcase`, `glowing` and `rotate` are specified in the API and read by nothing
+  [`container`](./formats/Blocks.md#containers), [`processing`](./formats/ProcessingStations.md),
+  display slots, and [`lock`](./formats/Blocks.md#locks) are implemented; `glowing` and `rotate`
+  still need runtime behaviour
 
 ## Ideas
 
 * Structures and jigsaw pieces
 * Worldgen modification through biome loading
-* More station and redstone block types — `lectern`, `grindstone`, `composter`, `jukebox`,
+* More vanilla station and redstone block types — `lectern`, `grindstone`, `composter`, `jukebox`,
   `cartography_table`, `fletching_table`, `noteblock`, `piston`, `rails`

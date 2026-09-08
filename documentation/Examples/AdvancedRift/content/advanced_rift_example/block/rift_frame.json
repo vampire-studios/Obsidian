@@ -1,0 +1,13 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Rift Frame",
+    "block_properties": {
+      "hardness": 3.0,
+      "resistance": 6.0
+    }
+  },
+  "rendering": {
+    "model": "minecraft:block/crying_obsidian"
+  }
+}

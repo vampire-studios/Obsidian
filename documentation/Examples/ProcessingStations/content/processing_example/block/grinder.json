@@ -1,0 +1,18 @@
+{
+  "block_type": "block",
+  "information": { "name": "Example Grinder" },
+  "behaviour": {
+    "processing": {
+      "type": "GRINDER",
+      "recipes": [
+        {
+          "id": "cobblestone_to_gravel",
+          "inputs": [{ "item": "minecraft:cobblestone" }],
+          "output": { "item": "minecraft:gravel", "count": 2 },
+          "ticks": 160
+        }
+      ]
+    }
+  },
+  "rendering": { "model": "minecraft:block/grindstone" }
+}

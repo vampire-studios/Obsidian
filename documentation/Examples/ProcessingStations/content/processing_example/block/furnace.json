@@ -1,0 +1,21 @@
+{
+  "block_type": "block",
+  "information": { "name": "Example Furnace" },
+  "behaviour": {
+    "processing": {
+      "type": "FURNACE",
+      "recipes": [
+        {
+          "id": "raw_iron_to_iron",
+          "inputs": [{ "item": "minecraft:raw_iron" }],
+          "output": { "item": "minecraft:iron_ingot" },
+          "ticks": 200
+        }
+      ],
+      "fuels": [
+        { "item": "minecraft:charcoal", "ticks": 1600 }
+      ]
+    }
+  },
+  "rendering": { "model": "minecraft:block/furnace" }
+}

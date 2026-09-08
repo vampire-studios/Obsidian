@@ -1,0 +1,38 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Earth Pedestal",
+    "item_properties": {
+      "item_group": "offering_garden_example:main"
+    },
+    "block_properties": {
+      "hardness": 2,
+      "resistance": 6,
+      "translucent": false,
+      "mineable": "pickaxe"
+    }
+  },
+  "behaviour": {
+    "showcase": [
+      {
+        "type": "DYNAMIC",
+        "offset": {
+          "x": 0.5,
+          "y": 1.15,
+          "z": 0.5
+        },
+        "scale": {
+          "x": 0.45,
+          "y": 0.45,
+          "z": 0.45
+        },
+        "filter_items": [
+          "minecraft:emerald"
+        ]
+      }
+    ]
+  },
+  "rendering": {
+    "model": "minecraft:block/moss_block"
+  }
+}

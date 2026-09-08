@@ -1,0 +1,14 @@
+{
+  "information": {
+    "name": "Captain's Seal",
+    "item_properties": {
+      "item_group": "watchtower_example:main"
+    }
+  },
+  "rendering": {
+    "item_model": "minecraft:item/nether_star"
+  },
+  "lore": [
+    "Awarded to the top contributor in the successful Captain's Challenge."
+  ]
+}

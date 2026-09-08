@@ -1,0 +1,15 @@
+{
+  "block": "portal_variants:ember_portal",
+  "frame": "portal_variants:ember_frame",
+  "ignition": "minecraft:flint_and_steel",
+  "dimension": "minecraft:the_nether",
+  "return_dimension": "minecraft:overworld",
+  "scale": 0.125,
+  "delay": 40,
+  "confusion": true,
+  "sound": "minecraft:block.portal.trigger",
+  "min_width": 2,
+  "max_width": 7,
+  "min_height": 3,
+  "max_height": 7
+}

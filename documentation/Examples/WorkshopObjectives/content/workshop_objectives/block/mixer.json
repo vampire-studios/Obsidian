@@ -1,0 +1,26 @@
+{
+  "block_type": "horizontal_directional",
+  "information": {
+    "name": "Workshop Mixer",
+    "block_properties": { "hardness": 2, "resistance": 6, "mineable": "pickaxe" }
+  },
+  "rendering": { "model": "minecraft:block/stone" },
+  "behaviour": {
+    "processing": {
+      "type": "MIXER",
+      "redstone": "UNPOWERED",
+      "comparator": "OUTPUT",
+      "automation": {
+        "top": "NONE", "bottom": "OUTPUT",
+        "left": "INPUT_1", "right": "INPUT_2",
+        "front": "NONE", "back": "NONE"
+      },
+      "recipes": [{
+        "id": "mix_gravel",
+        "inputs": [{ "item": "minecraft:cobblestone" }, { "item": "minecraft:sand" }],
+        "output": { "item": "minecraft:gravel", "count": 2 },
+        "ticks": 100
+      }]
+    }
+  }
+}

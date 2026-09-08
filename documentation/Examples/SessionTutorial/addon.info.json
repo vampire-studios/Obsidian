@@ -1,0 +1,11 @@
+{
+  "version": 5,
+  "server_sync": true,
+  "format": "JSON",
+  "addon": {
+    "id": "session_example",
+    "name": "Session Example",
+    "version": "1.0.0",
+    "format": "obsidian"
+  }
+}

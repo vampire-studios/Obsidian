@@ -1,0 +1,14 @@
+{
+  "version": 5,
+  "format": "JSON",
+  "addon": {
+    "id": "offering_garden_example",
+    "name": "Offering Garden",
+    "version": "1.0.0",
+    "description": "Three filtered displays and a repeatable offering pattern.",
+    "authors": [
+      "Obsidian Examples"
+    ],
+    "format": "obsidian"
+  }
+}

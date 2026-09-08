@@ -1,0 +1,189 @@
+{
+  "name": "Rift Breach",
+  "radius": 32,
+  "unique": true,
+  "cooldown": 1200,
+  "time_limit": 7200,
+  "bar": {
+    "color": "purple",
+    "overlay": "progress",
+    "darken_sky": true,
+    "fog": true
+  },
+  "fail_when": {
+    "guard_dies": true
+  },
+  "stages": [
+    {
+      "name": "Unstable Rift",
+      "on_enter": [
+        {
+          "action": "set_portal_stability",
+          "value": 75
+        },
+        {
+          "action": "send_message",
+          "message": "The rift is unstable. Hold the line while it calibrates."
+        }
+      ],
+      "wave": {
+        "spawns": [
+          {
+            "entity": "minecraft:villager",
+            "name": "Rift Keeper",
+            "name_visible": true,
+            "guard": true,
+            "attributes": {
+              "minecraft:max_health": 40
+            },
+            "finalize_spawn": false
+          },
+          {
+            "entity": "minecraft:zombie",
+            "count": 3,
+            "persistent": false
+          }
+        ],
+        "spread": 8,
+        "interval": 80,
+        "per_player": 0.5,
+        "despawn_on_end": true
+      },
+      "advance_when": {
+        "wave_cleared": true
+      },
+      "repeat": 3
+    },
+    {
+      "name": "Critical Rift",
+      "on_enter": [
+        {
+          "action": "set_portal_stability",
+          "value": 40
+        },
+        {
+          "action": "send_message",
+          "message": "The rift is reaching critical mass!"
+        }
+      ],
+      "wave": {
+        "spawns": [
+          {
+            "entity": "minecraft:husk",
+            "count": 5,
+            "persistent": false,
+            "attributes": {
+              "minecraft:max_health": 30
+            }
+          }
+        ],
+        "spread": 10,
+        "interval": 50,
+        "per_player": 0.5,
+        "despawn_on_end": true
+      },
+      "advance_when": {
+        "wave_cleared": true
+      },
+      "repeat": 2
+    },
+    {
+      "name": "Rift Collapse",
+      "on_enter": [
+        {
+          "action": "set_portal_stability",
+          "value": 10
+        },
+        {
+          "action": "send_message",
+          "message": "The rift is collapsing. Defeat its heart before it seals itself."
+        }
+      ],
+      "wave": {
+        "spawns": [
+          {
+            "entity": "minecraft:enderman",
+            "name": "Rift Heart",
+            "name_visible": true,
+            "attributes": {
+              "minecraft:max_health": 80
+            }
+          }
+        ],
+        "spread": 4,
+        "track_health": true,
+        "despawn_on_end": true
+      },
+      "advance_when": {
+        "wave_cleared": true
+      }
+    }
+  ],
+  "events": {
+    "on_start": [
+      {
+        "action": "set_block",
+        "block": "minecraft:air"
+      },
+      {
+        "action": "open_portal",
+        "portal": "advanced_rift_example:rift"
+      },
+      {
+        "action": "send_message",
+        "message": "A rift has opened. Protect the Rift Keeper!"
+      }
+    ],
+    "on_cancel": [
+      {
+        "action": "set_block",
+        "block": "minecraft:air"
+      },
+      {
+        "action": "send_message",
+        "message": "The rift was sealed."
+      }
+    ],
+    "on_fail": [
+      {
+        "action": "set_block",
+        "block": "minecraft:air"
+      },
+      {
+        "action": "send_message",
+        "message": "The Rift Keeper died. The breach consumed the area."
+      }
+    ],
+    "on_complete": [
+      {
+        "action": "set_block",
+        "block": "minecraft:air"
+      },
+      {
+        "action": "send_message",
+        "message": "The rift is sealed. The surviving defenders are rewarded."
+      }
+    ]
+  },
+  "rewards": {
+    "participation": [
+      {
+        "action": "give_item",
+        "item": "minecraft:amethyst_shard",
+        "count": 4
+      }
+    ],
+    "contribution": [
+      {
+        "action": "give_item",
+        "item": "advanced_rift_example:rift_core"
+      }
+    ],
+    "top": [
+      {
+        "action": "give_item",
+        "item": "minecraft:echo_shard"
+      }
+    ]
+  }
+}

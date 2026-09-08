@@ -7,6 +7,17 @@ a lock built out of the right blocks, or a shape that has to be completed before
 format describes the shape, what activating it costs, and what happens to it afterwards. What it *does*
 is an ordinary [event list](../Events.md).
 
+## Preview and feedback
+
+Sneak-right-click the anchor with an empty main hand to preview the closest rotation without activating
+it. The preview reports incorrect blocks first, then the activator, offerings and payment requirements.
+Release sneak to activate normally. Incomplete-shape hints require a named `anchor`; fully built shapes
+can be previewed without one.
+
+Add `"name": { "text": "Garden blessing" }` for a readable feedback title and
+`"feedback_particles": true` to briefly mark problem positions. Particles default to off. At most six
+block problems are shown per preview. See [Authoring tools](../AuthoringTools.md).
+
 ## Where it goes
 
 ```
@@ -31,6 +42,9 @@ already has.
   "anchor": "#",
   "activator": "examplepack:cheese_wand",
   "consume_pattern": true,
+  "offerings": [
+    { "key": "c", "slot": 0, "item": "examplepack:ritual_dust" }
+  ],
   "cost": {
     "items": [{ "item": "examplepack:cheese_ingot", "count": 4 }],
     "experience_levels": 3
@@ -63,6 +77,7 @@ wand, pay four ingots and three levels, and a golem appears.
 | `replace_with` | — | What the blocks become instead of vanishing. Ignored unless `consume_pattern`. |
 | `rotate` | `true` | Whether the shape matches at all four horizontal facings. |
 | `cost` | — | What activating costs. See [Cost](#cost). |
+| `offerings` | empty | Items that must already be placed on matching display blocks. See [Offerings](#offerings). |
 | `events` | — | `on_activate` and `on_fail`. See [Events](#events). |
 
 ## The shape
@@ -135,6 +150,24 @@ Naming an `anchor` also makes matching cheaper, since far fewer positions are te
 The cost is **all or nothing**: it is checked in full before anything is taken, so a player who is one
 ingot short loses nothing and gets `on_fail` instead.
 
+## Offerings
+
+Offerings connect a pattern to display furniture. Each offering names a pattern key and a display
+`slot`; every matching block with that key must be a furniture display containing the requested item
+or tag. The offering is checked before the player cost, so a ritual cannot consume ingredients and then
+discover that its altar is incomplete.
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `key` | required | A named, single-character pattern key. |
+| `slot` | `0` | Display slot to inspect, from `0` to `7`. |
+| `item` / `tag` | one required | Item id or item tag accepted in that slot. |
+| `count` | `1` | Must be `1`; the display slot is one offering position. |
+| `consume` | `true` | Whether the offering is removed after successful activation. |
+
+The offering blocks must be display furniture rather than processing stations, and the pattern needs
+a named `anchor` so the keyed positions are unambiguous.
+
 ## Events
 
 | Event | Fires when |
@@ -153,10 +186,11 @@ block or open whatever was clicked.
 
 Activation happens in this order, which matters if the actions inspect the world:
 
-1. The cost is checked, then taken.
-2. `consume_pattern` removes or replaces the shape's blocks.
-3. The activator is consumed, if `consume_activator`.
-4. `on_activate` runs.
+1. Offerings and the player cost are checked.
+2. The activator and player cost are consumed.
+3. Consumed offerings are removed from display furniture.
+4. `consume_pattern` removes or replaces the shape's blocks.
+5. `on_activate` runs.
 
 So an `on_activate` that places something where the shape stood sees clear space, not the shape.
 

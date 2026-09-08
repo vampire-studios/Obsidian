@@ -1,0 +1,15 @@
+{
+  "block": "portal_variants:moon_portal",
+  "frame": "portal_variants:moon_frame",
+  "ignition": "minecraft:flint_and_steel",
+  "dimension": "minecraft:the_end",
+  "return_dimension": "minecraft:overworld",
+  "scale": 1.0,
+  "delay": 140,
+  "confusion": false,
+  "sound": "minecraft:block.end_portal.spawn",
+  "min_width": 3,
+  "max_width": 5,
+  "min_height": 3,
+  "max_height": 5
+}

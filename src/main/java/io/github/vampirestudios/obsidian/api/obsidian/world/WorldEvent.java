@@ -14,9 +14,9 @@ import java.util.Map;
 /**
  * A staged world event with a boss bar: a fight, a siege, a countdown, a ritual that takes a while.
  *
- * <p>An event does not start on its own. Something has to fire the {@code start_event} action —
- * a [pattern] being activated, a block being clicked, an item being used — which is what keeps the
- * format from needing triggers of its own.
+ * <p>Usually something fires the {@code start_event} action — a pattern being activated, a block being
+ * clicked, an item being used — so most events need no trigger of their own. An event that should
+ * happen <em>to</em> players rather than be set off by them declares {@link #startWhen} instead.
  */
 public class WorldEvent {
 
@@ -72,6 +72,113 @@ public class WorldEvent {
 
 	/** What the participants get for finishing it. */
 	public Rewards rewards;
+
+	/** Conditions under which the event starts itself, with no player firing {@code start_event}. */
+	@SerializedName("start_when")
+	public StartWhen startWhen;
+
+	/** What the event does to the world around it while it runs. */
+	public Arena arena;
+
+	/**
+	 * Whether a running copy is written to the save and picked back up after a restart.
+	 *
+	 * <p>Off by default: for most packs a fight interrupted by a restart should simply be over, rather
+	 * than a half-finished siege waking up in an empty world. Turn it on for events long enough that
+	 * losing one to a restart would be worse than resuming one.
+	 */
+	public boolean persist = false;
+
+	/** Weather, as a condition to test or a state to force. */
+	public enum Weather {
+		/** Any weather; forcing this leaves the sky alone. */
+		ANY,
+		CLEAR,
+		RAIN,
+		THUNDER
+	}
+
+	/**
+	 * What has to be true for the event to start on its own.
+	 *
+	 * <p>Every field narrows: an empty list or a missing block means "anything". A definition with no
+	 * conditions at all still needs {@code chance} to come up, so it cannot fire every check.
+	 */
+	public static class StartWhen {
+		/** Dimensions it may start in. Empty means any. */
+		public List<Identifier> dimensions = new ArrayList<>();
+
+		/** Biomes the candidate player must be standing in, as ids or {@code #tags}. Empty means any. */
+		public List<String> biomes = new ArrayList<>();
+
+		/** The part of the day it may start in. */
+		@SerializedName("time_of_day")
+		public TimeWindow timeOfDay;
+
+		/** The weather it needs. */
+		public Weather weather = Weather.ANY;
+
+		/** Players within {@link WorldEvent#radius} of the candidate, including the candidate. */
+		@SerializedName("min_players")
+		public int minPlayers = 1;
+
+		/** Ticks between checks. Checking every tick would be both pointless and expensive. */
+		@SerializedName("check_interval")
+		public int checkInterval = 200;
+
+		/** The chance, per check, that a candidate who passes everything else actually starts it. */
+		public double chance = 0.05;
+
+		public int checkIntervalTicks() {
+			return Math.max(1, checkInterval);
+		}
+
+		public int minPlayersValue() {
+			return Math.max(1, minPlayers);
+		}
+
+		public double chanceValue() {
+			return Math.clamp(chance, 0.0, 1.0);
+		}
+
+		/** A window of the day, in clock ticks. */
+		public static class TimeWindow {
+			public int min = 0;
+			public int max = 23999;
+
+			/** True inside the window, which may wrap past midnight — {@code 13000} to {@code 1000} is night. */
+			public boolean contains(long clock) {
+				long time = Math.floorMod(clock, 24000L);
+				long low = Math.floorMod(min, 24000);
+				long high = Math.floorMod(max, 24000);
+				return low <= high ? time >= low && time <= high : time >= low || time <= high;
+			}
+		}
+	}
+
+	/**
+	 * What the event imposes on the world while it runs, undone when it ends however it ends.
+	 *
+	 * <p>There is no time control here: this version of the game has no settable day-time clock, so an
+	 * event cannot hold the sky at midnight.
+	 */
+	public static class Arena {
+		/**
+		 * Weather forced while it runs. Weather is server-wide in this version, so forcing a storm for a
+		 * fight changes the sky for everybody, in every dimension.
+		 */
+		public Weather weather = Weather.ANY;
+
+		/** Whether participants who leave the radius are put back inside it. */
+		public boolean sealed = false;
+
+		/** How far past the radius someone may stray before being put back, in blocks. */
+		public int leeway = 4;
+
+		public int leewayValue() {
+			return Math.max(0, leeway);
+		}
+	}
 
 	/**
 	 * What loses the event.
@@ -261,6 +368,7 @@ public class WorldEvent {
 	}
 
 	public static class Advance {
+		public List<EventObjective> objectives = new ArrayList<>();
 		/** Ticks the stage lasts. */
 		public int duration = 0;
 
@@ -272,7 +380,7 @@ public class WorldEvent {
 		public boolean waveCleared = false;
 
 		public boolean isManual() {
-			return duration <= 0 && !waveCleared && (kills == null || kills.entity == null);
+			return duration <= 0 && !waveCleared && (kills == null || kills.entity == null) && objectives.isEmpty();
 		}
 
 		public static class Kills {
@@ -286,6 +394,24 @@ public class WorldEvent {
 	}
 
 	/** Normalises a stage index for the log. */
+	public void validateObjectives() {
+		if (stages == null || stages.isEmpty()) throw new IllegalArgumentException("World event needs at least one stage");
+		for (int index = 0; index < stages.size(); index++) {
+			Stage stage = stages.get(index);
+			if (stage == null) throw new IllegalArgumentException("World event stage " + (index + 1) + " is null");
+			if (stage.advanceWhen == null) continue;
+			var objectives = stage.advanceWhen.objectives;
+			if (objectives == null || objectives.size() > 32)
+				throw new IllegalArgumentException("Stage " + (index + 1) + " objectives must be a list of at most 32 entries");
+			var ids = new java.util.HashSet<String>();
+			for (EventObjective objective : objectives) {
+				if (objective == null) throw new IllegalArgumentException("Stage " + (index + 1) + " has a null objective");
+				objective.validate();
+				if (!ids.add(objective.id)) throw new IllegalArgumentException("Duplicate objective id in stage " + (index + 1) + ": " + objective.id);
+			}
+		}
+	}
+
 	public String describeStage(int index) {
 		return id + " stage " + (index + 1) + "/" + stages.size();
 	}

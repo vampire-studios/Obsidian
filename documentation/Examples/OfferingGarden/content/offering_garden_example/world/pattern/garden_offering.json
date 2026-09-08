@@ -1,0 +1,55 @@
+{
+  "pattern": [
+    [
+      "SME"
+    ]
+  ],
+  "keys": {
+    "S": "offering_garden_example:sun_pedestal",
+    "M": "offering_garden_example:moon_pedestal",
+    "E": "offering_garden_example:earth_pedestal"
+  },
+  "anchor": "M",
+  "activator": "minecraft:stick",
+  "rotate": true,
+  "offerings": [
+    {
+      "key": "S",
+      "slot": 0,
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "key": "M",
+      "slot": 0,
+      "item": "minecraft:amethyst_shard"
+    },
+    {
+      "key": "E",
+      "slot": 0,
+      "item": "minecraft:emerald"
+    }
+  ],
+  "events": {
+    "on_activate": [
+      {
+        "action": "play_sound_at",
+        "sound": "minecraft:block.amethyst_block.chime"
+      },
+      {
+        "action": "give_item",
+        "item": "offering_garden_example:garden_sigil",
+        "count": 1
+      },
+      {
+        "action": "send_message",
+        "message": "The garden accepts your three offerings."
+      }
+    ],
+    "on_fail": [
+      {
+        "action": "send_message",
+        "message": "Place gold on Sun, amethyst on Moon, and emerald on Earth."
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+	"required": true,
+	"package": "net.fabricmc.fabric.mixin.recipe.v1.book",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": [
+		"RecipeBookSettingsMixin",
+		"RecipeBookSettingsTypeSettingsAccessor",
+		"ServerRecipeBookMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

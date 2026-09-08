@@ -396,6 +396,8 @@ On an event with no position at all, such as `on_use`, they are skipped with a w
 | `action` | Keys | Notes |
 | --- | --- | --- |
 | `set_block` | `block` | Replaces the block that fired the event. |
+| `open_portal` | `portal` | Fills a valid frame at the event position and starts its optional stability lifecycle. |
+| `set_portal_stability` | `value` | Sets the stability of the nearest tracked portal containing the event position. |
 | `set_block_at_pos` | `block`, `x`, `y`, `z`, `replace` | Offsets relative to the block, each defaulting to `0`. |
 | `fill_blocks` | `block`, `from`, `to`, `replace` | Fills a box of offsets. Both `from` and `to` are required, as `[x, y, z]`. |
 | `set_block_property` | `property`, `value` | Changes one state property, leaving the rest alone. |

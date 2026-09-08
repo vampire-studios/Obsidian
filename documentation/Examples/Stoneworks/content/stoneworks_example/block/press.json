@@ -1,0 +1,55 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Stoneworks Press",
+    "item_properties": {
+      "item_group": "stoneworks_example:main"
+    },
+    "block_properties": {
+      "hardness": 2,
+      "resistance": 6,
+      "translucent": false,
+      "mineable": "pickaxe"
+    }
+  },
+  "behaviour": {
+    "processing": {
+      "type": "PRESS",
+      "recipes": [
+        {
+          "id": "rough_paver",
+          "inputs": [
+            {
+              "item": "stoneworks_example:stone_grit",
+              "count": 4
+            }
+          ],
+          "output": {
+            "item": "stoneworks_example:rough_paver",
+            "count": 1
+          },
+          "ticks": 120,
+          "experience": 0
+        },
+        {
+          "id": "polished_paver",
+          "inputs": [
+            {
+              "item": "stoneworks_example:rough_paver",
+              "count": 1
+            }
+          ],
+          "output": {
+            "item": "stoneworks_example:polished_paver",
+            "count": 1
+          },
+          "ticks": 120,
+          "experience": 0
+        }
+      ]
+    }
+  },
+  "rendering": {
+    "model": "minecraft:block/smooth_stone"
+  }
+}

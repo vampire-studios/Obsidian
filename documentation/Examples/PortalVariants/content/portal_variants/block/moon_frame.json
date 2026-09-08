@@ -1,0 +1,13 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Moon Gate Frame",
+    "block_properties": {
+      "hardness": 2.0,
+      "resistance": 6.0
+    }
+  },
+  "rendering": {
+    "model": "minecraft:block/quartz_block_side"
+  }
+}

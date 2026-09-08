@@ -1,0 +1,50 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Concentrate Washer",
+    "item_properties": {
+      "item_group": "ember_foundry_example:main"
+    },
+    "block_properties": {
+      "hardness": 2,
+      "resistance": 6,
+      "translucent": false,
+      "mineable": "pickaxe"
+    }
+  },
+  "behaviour": {
+    "processing": {
+      "type": "MIXER",
+      "recipes": [
+        {
+          "id": "wash_copper",
+          "inputs": [
+            {
+              "item": "ember_foundry_example:crushed_copper"
+            },
+            {
+              "item": "minecraft:sand"
+            }
+          ],
+          "output": {
+            "item": "ember_foundry_example:copper_concentrate",
+            "count": 1
+          },
+          "ticks": 120,
+          "experience": 0
+        }
+      ],
+      "keep_progress": true,
+      "gui": {
+        "title": "Concentrate Washer",
+        "colors": {
+          "panel": "#18343D",
+          "progress_fill": "#68C9CD"
+        }
+      }
+    }
+  },
+  "rendering": {
+    "model": "minecraft:block/prismarine_bricks"
+  }
+}

@@ -69,6 +69,7 @@
 		"client.EntityRenderDispatcherMixin",
 		"client.EntityRendererFactoryContextMixin",
 		//		"client.ItemRendererMultiAtlasMixin",
+		"client.PauseScreenMixin",
 		"client.PlayerEntityRendererMixin",
 		"client.SimpleModelWrapperMixin"
 	]

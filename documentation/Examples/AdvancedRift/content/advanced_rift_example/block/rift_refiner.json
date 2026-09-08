@@ -1,0 +1,31 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Rift Refiner"
+  },
+  "behaviour": {
+    "processing": {
+      "type": "MIXER",
+      "recipes": [
+        {
+          "id": "condense_core",
+          "inputs": [
+            {
+              "item": "minecraft:echo_shard"
+            },
+            {
+              "item": "minecraft:amethyst_shard"
+            }
+          ],
+          "output": {
+            "item": "advanced_rift_example:rift_core"
+          },
+          "ticks": 160
+        }
+      ]
+    }
+  },
+  "rendering": {
+    "model": "minecraft:block/lodestone"
+  }
+}

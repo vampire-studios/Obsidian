@@ -1,0 +1,32 @@
+{
+  "pattern": [
+    [
+      "fff",
+      "faf",
+      "fff"
+    ]
+  ],
+  "keys": {
+    "f": "advanced_rift_example:rift_frame",
+    "a": "advanced_rift_example:ritual_altar"
+  },
+  "anchor": "a",
+  "activator": "minecraft:ender_eye",
+  "consume_activator": true,
+  "offerings": [
+    {
+      "key": "a",
+      "slot": 0,
+      "item": "advanced_rift_example:rift_core",
+      "consume": true
+    }
+  ],
+  "events": {
+    "on_activate": [
+      {
+        "action": "start_event",
+        "event": "advanced_rift_example:rift_breach"
+      }
+    ]
+  }
+}

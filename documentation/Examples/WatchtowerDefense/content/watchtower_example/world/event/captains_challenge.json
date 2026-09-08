@@ -1,0 +1,152 @@
+{
+  "name": "Captain's Challenge",
+  "radius": 32,
+  "time_limit": 7200,
+  "unique": true,
+  "cooldown": 600,
+  "bar": {
+    "color": "red"
+  },
+  "fail_when": {
+    "block_broken": true
+  },
+  "stages": [
+    {
+      "name": "Prepare: 15 seconds",
+      "advance_when": {
+        "duration": 300
+      },
+      "on_enter": [
+        {
+          "action": "send_message",
+          "message": "Captain's challenge: three waves and a named final enemy."
+        }
+      ]
+    },
+    {
+      "name": "The vanguard",
+      "wave": {
+        "spread": 10,
+        "spawns": [
+          {
+            "entity": "minecraft:husk",
+            "count": 4
+          }
+        ]
+      },
+      "advance_when": {
+        "wave_cleared": true
+      }
+    },
+    {
+      "name": "The marksmen",
+      "wave": {
+        "spread": 12,
+        "interval": 40,
+        "spawns": [
+          {
+            "entity": "minecraft:pillager",
+            "count": 3
+          }
+        ]
+      },
+      "advance_when": {
+        "wave_cleared": true
+      }
+    },
+    {
+      "name": "The enforcers",
+      "wave": {
+        "spread": 10,
+        "spawns": [
+          {
+            "entity": "minecraft:vindicator",
+            "count": 2
+          }
+        ]
+      },
+      "advance_when": {
+        "wave_cleared": true
+      }
+    },
+    {
+      "name": "Captain Ironhand",
+      "bar": {
+        "color": "purple"
+      },
+      "wave": {
+        "spread": 8,
+        "track_health": true,
+        "spawns": [
+          {
+            "entity": "minecraft:vindicator",
+            "name": "Captain Ironhand",
+            "name_visible": true,
+            "attributes": {
+              "minecraft:max_health": 80,
+              "minecraft:attack_damage": 8
+            },
+            "equipment": {
+              "mainhand": "minecraft:iron_axe"
+            }
+          }
+        ]
+      },
+      "advance_when": {
+        "wave_cleared": true
+      }
+    }
+  ],
+  "rewards": {
+    "participation": [
+      {
+        "action": "give_item",
+        "item": "watchtower_example:service_token",
+        "count": 6
+      }
+    ],
+    "threshold": 3,
+    "contribution": [
+      {
+        "action": "give_item",
+        "item": "watchtower_example:veteran_badge",
+        "count": 1
+      }
+    ],
+    "top": [
+      {
+        "action": "give_item",
+        "item": "watchtower_example:captain_seal",
+        "count": 1
+      }
+    ]
+  },
+  "cancel_when_empty": true,
+  "persist": false,
+  "events": {
+    "on_start": [
+      {
+        "action": "send_message",
+        "message": "Captain's Challenge begins. Stay near the marker."
+      }
+    ],
+    "on_complete": [
+      {
+        "action": "send_message",
+        "message": "Encounter complete. Rewards have been distributed."
+      }
+    ],
+    "on_fail": [
+      {
+        "action": "send_message",
+        "message": "Encounter failed: time expired or a protected objective was lost."
+      }
+    ],
+    "on_cancel": [
+      {
+        "action": "send_message",
+        "message": "Encounter cancelled. Return after its cooldown to try again."
+      }
+    ]
+  }
+}

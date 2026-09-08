@@ -1,0 +1,51 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Alloy Furnace",
+    "item_properties": {
+      "item_group": "ember_foundry_example:main"
+    },
+    "block_properties": {
+      "hardness": 2,
+      "resistance": 6,
+      "translucent": false,
+      "mineable": "pickaxe"
+    }
+  },
+  "behaviour": {
+    "processing": {
+      "type": "BLAST_FURNACE",
+      "recipes": [
+        {
+          "id": "fire_alloy",
+          "inputs": [
+            {
+              "item": "ember_foundry_example:alloy_blend"
+            }
+          ],
+          "output": {
+            "item": "ember_foundry_example:ember_alloy",
+            "count": 1
+          },
+          "ticks": 240,
+          "experience": 0.5
+        }
+      ],
+      "fuels": [
+        {
+          "item": "minecraft:charcoal",
+          "ticks": 1600
+        },
+        {
+          "item": "minecraft:blaze_rod",
+          "ticks": 2400
+        }
+      ],
+      "finished_sound": "minecraft:block.anvil.use",
+      "working_particle": "minecraft:smoke"
+    }
+  },
+  "rendering": {
+    "model": "minecraft:block/polished_blackstone_bricks"
+  }
+}

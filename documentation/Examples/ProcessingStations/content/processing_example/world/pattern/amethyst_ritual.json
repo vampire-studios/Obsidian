@@ -1,0 +1,15 @@
+{
+  "pattern": [["a"]],
+  "keys": { "a": "processing_example:display_altar" },
+  "anchor": "a",
+  "activator": "minecraft:amethyst_shard",
+  "consume_activator": false,
+  "offerings": [
+    { "key": "a", "slot": 0, "item": "minecraft:amethyst_shard", "consume": true }
+  ],
+  "events": {
+    "on_activate": [
+      { "action": "play_sound_at", "sound": "minecraft:block.amethyst_block.chime" }
+    ]
+  }
+}

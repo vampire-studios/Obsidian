@@ -34,8 +34,8 @@ public final class ContentPackSyncClient {
 				// Fabric's registry-sync task executes.  We extract the files AND
 				// immediately call loadServerObsidianAddons() so the registry entries
 				// exist by the time Fabric checks them.  The duplicate-guard in
-				// ObsidianAddonLoader.register() and MappedRegistryMixin make
-				// repeated calls safe.
+				// Utils.registerAddon() and MappedRegistryMixin make repeated
+				// calls safe.
 				(payload, context) -> extractAndRegisterPacks(payload));
 	}
 
@@ -110,8 +110,8 @@ public final class ContentPackSyncClient {
 
 		// Always (re)run loadServerObsidianAddons so any pack that was on disk but
 		// not yet in the OBSIDIAN_ADDONS registry gets registered now.  The
-		// duplicate-guard in ObsidianAddonLoader.register() skips already-known
-		// entries, and MappedRegistryMixin keeps the Minecraft registry writable.
+		// duplicate-guard in Utils.registerAddon() skips already-known entries,
+		// and MappedRegistryMixin keeps the Minecraft registry writable.
 		Obsidian.LOGGER.info("Registering server obsidian addons into client registry (config phase)");
 		ObsidianAddonLoader.loadServerObsidianAddons();
 	}

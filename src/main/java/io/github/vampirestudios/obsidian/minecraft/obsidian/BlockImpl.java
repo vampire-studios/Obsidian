@@ -277,7 +277,9 @@ public class BlockImpl extends Block implements ISeatProvider {
 
 	@Override
 	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
-		EventActionHandler.handleBlockEvent(level, pos, null, block, "on_remove");
+		if (!PortalLogic.isInternalReplacement()) {
+			EventActionHandler.handleBlockEvent(level, pos, null, block, "on_remove");
+		}
 		SeatLogic.clearSeats(level, pos);
 		variants.afterRemove(level, pos, state, facingOf(state));
 		super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);

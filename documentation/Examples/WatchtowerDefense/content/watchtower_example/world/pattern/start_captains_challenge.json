@@ -1,0 +1,21 @@
+{
+  "pattern": [
+    [
+      "A"
+    ]
+  ],
+  "keys": {
+    "A": "watchtower_example:captain_marker"
+  },
+  "anchor": "A",
+  "activator": "watchtower_example:signal_baton",
+  "consume_activator": false,
+  "events": {
+    "on_activate": [
+      {
+        "action": "start_event",
+        "event": "watchtower_example:captains_challenge"
+      }
+    ]
+  }
+}

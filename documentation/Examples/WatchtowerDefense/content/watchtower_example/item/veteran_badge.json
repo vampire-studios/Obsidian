@@ -1,0 +1,14 @@
+{
+  "information": {
+    "name": "Veteran Badge",
+    "item_properties": {
+      "item_group": "watchtower_example:main"
+    }
+  },
+  "rendering": {
+    "item_model": "minecraft:item/gold_ingot"
+  },
+  "lore": [
+    "Earned by defeating at least three event enemies during a successful siege."
+  ]
+}

@@ -8,16 +8,37 @@ and a `content` directory holding the definition files.
 | Directory | Loaded |
 | --- | --- |
 | `<game dir>/obsidian_addons/` | On both client and server. |
-| `<game dir>/server_obsidian_addons/` | Server-side only. |
+| `<game dir>/server_obsidian_addons/` | Reserved for the experimental server-sync cache; not scanned at startup. |
 
-A pack can be a plain folder or a `.zip`. The folder name must match the `folder_name` declared in the
-info file.
+A pack can be a plain folder or a `.zip`. Put `addon.info.json` (or another supported info format)
+directly at the ZIP root, alongside `content/`, `assets/`, and `data/`; do not zip an enclosing folder.
+The discovered directory is the pack root. `folder_name` is a metadata label and no longer needs to
+match its physical location. If omitted, it defaults to the folder name or ZIP name without `.zip`.
+
+ZIPs are extracted into `<game dir>/.obsidian/pack-cache/<pack directory>/<fingerprint>/` so the same
+file-based readers can load their definitions, scripts, and resources. The fingerprint covers the
+archive's path, size and modification time, so an edited archive gets a new cache directory on the next
+launch without Obsidian having to read every archive on every startup. Edit the original archive, not
+the cache.
+
+Cache directories that no pack resolved to are deleted at the end of each scan, so editing a pack does
+not leave its previous extraction behind. The whole cache can also be removed while the game is closed;
+Obsidian recreates entries as needed. Extraction rejects paths that escape the pack and only publishes
+the cache directory after extraction succeeds.
+
+Packs are discovered in filename order. If two packs declare the same addon id, the first registered
+pack wins and the later one is skipped. A folder and a ZIP containing the same pack are duplicates.
+
+Ordinary packs still need to be installed on the server and each client before launch. The former
+RRE integration added an opt-in `server_sync` format, but that runtime path is temporarily disabled;
+those packs currently load as ordinary local addons. See [Server packs](./ServerPacks.md) for the
+retained design notes.
 
 ## Layout
 
 ```
 obsidian_addons/
-└── ExamplePack/                     <- folder_name
+└── ExamplePack/                     <- discovered pack root
     ├── addon.info.json              <- pack metadata (required)
     ├── fabric.mod.json              <- optional; used for mod metadata if present
     ├── content/
@@ -65,9 +86,10 @@ Two rules follow from how the loader walks this tree, and both trip people up:
 | Field | Meaning |
 | --- | --- |
 | `version` | **Schema version. Must be `5`.** A pack with any other value is skipped with a message in the log and nothing else — no error, no partial load. |
+| `server_sync` | Optional boolean, default `false`. Temporarily ignored; packs load as ordinary local addons. |
 | `format` | Fallback file format for definition files that have no recognised extension: `JSON`, `TOML`, `YAML`, `HJSON` or `HOCON`. Default `JSON`. A file's own extension wins over this. |
 | `addon.id` | Namespace for everything the pack registers, and the directory name under `content/`. |
-| `addon.folder_name` | The pack's own folder name under `obsidian_addons/`. |
+| `addon.folder_name` | Optional metadata label; defaults to the discovered folder or ZIP name. Does not select the content directory. |
 | `addon.version`, `addon.name`, `addon.description`, `addon.authors`, `addon.license` | Metadata; surfaced through Fabric's mod list. |
 | `addon.has_assets` | Whether the pack ships an `assets` directory. |
 | `addon.format` | Which loader reads the content: `obsidian` (default), `crucible_like`, or `nexo_like`. Modules check this, so an `obsidian` pack's `item/` files are ignored by the Nexo and Crucible modules and vice versa. |
@@ -84,6 +106,8 @@ The info file follows the same rule: `addon.info.yml`, `addon.info.toml` and so 
 `addon.info.pack` is the older info file, using flat `displayName` / `namespace` / `folderName` /
 `addonVersion` fields instead of the nested `addon` object. It is still loaded, and packs using it are
 treated as `obsidian` format.
+If both legacy and modern info files are present, the legacy file takes precedence; keep only the
+info file you intend to use. A legacy file with an incompatible schema does not fall back to the modern one.
 
 ## `assets` and `data`
 

@@ -1,0 +1,13 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Ember Gate Frame",
+    "block_properties": {
+      "hardness": 3.0,
+      "resistance": 6.0
+    }
+  },
+  "rendering": {
+    "model": "minecraft:block/polished_blackstone_bricks"
+  }
+}

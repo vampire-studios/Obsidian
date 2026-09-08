@@ -1,0 +1,14 @@
+{
+  "information": {
+    "name": "Ember Alloy",
+    "item_properties": {
+      "item_group": "ember_foundry_example:main"
+    }
+  },
+  "rendering": {
+    "item_model": "minecraft:item/gold_ingot"
+  },
+  "lore": [
+    "Press into plates or combine with redstone to make a coil."
+  ]
+}

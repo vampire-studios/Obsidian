@@ -1,0 +1,100 @@
+{
+  "name": "Scout Drill",
+  "radius": 24,
+  "time_limit": 3600,
+  "unique": true,
+  "cooldown": 200,
+  "bar": {
+    "color": "green"
+  },
+  "stages": [
+    {
+      "name": "Prepare: 10 seconds",
+      "advance_when": {
+        "duration": 200
+      },
+      "on_enter": [
+        {
+          "action": "send_message",
+          "message": "Scout drill: clear the two patrol waves."
+        }
+      ]
+    },
+    {
+      "name": "First patrol",
+      "wave": {
+        "spread": 7,
+        "spawns": [
+          {
+            "entity": "minecraft:husk",
+            "count": 2
+          }
+        ]
+      },
+      "advance_when": {
+        "wave_cleared": true
+      }
+    },
+    {
+      "name": "Second patrol",
+      "wave": {
+        "spread": 9,
+        "interval": 30,
+        "spawns": [
+          {
+            "entity": "minecraft:husk",
+            "count": 3
+          }
+        ]
+      },
+      "advance_when": {
+        "wave_cleared": true
+      }
+    }
+  ],
+  "rewards": {
+    "participation": [
+      {
+        "action": "give_item",
+        "item": "watchtower_example:service_token",
+        "count": 2
+      }
+    ],
+    "threshold": 2,
+    "contribution": [
+      {
+        "action": "give_item",
+        "item": "watchtower_example:service_token",
+        "count": 1
+      }
+    ]
+  },
+  "cancel_when_empty": true,
+  "persist": false,
+  "events": {
+    "on_start": [
+      {
+        "action": "send_message",
+        "message": "Scout Drill begins. Stay near the marker."
+      }
+    ],
+    "on_complete": [
+      {
+        "action": "send_message",
+        "message": "Encounter complete. Rewards have been distributed."
+      }
+    ],
+    "on_fail": [
+      {
+        "action": "send_message",
+        "message": "Encounter failed: time expired or a protected objective was lost."
+      }
+    ],
+    "on_cancel": [
+      {
+        "action": "send_message",
+        "message": "Encounter cancelled. Return after its cooldown to try again."
+      }
+    ]
+  }
+}

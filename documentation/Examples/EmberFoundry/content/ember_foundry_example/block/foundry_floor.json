@@ -1,0 +1,18 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Foundry Floor",
+    "item_properties": {
+      "item_group": "ember_foundry_example:main"
+    },
+    "block_properties": {
+      "hardness": 2,
+      "resistance": 6,
+      "translucent": false,
+      "mineable": "pickaxe"
+    }
+  },
+  "rendering": {
+    "model": "minecraft:block/polished_basalt"
+  }
+}

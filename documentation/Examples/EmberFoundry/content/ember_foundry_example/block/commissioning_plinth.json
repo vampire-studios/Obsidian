@@ -1,0 +1,39 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Commissioning Plinth",
+    "item_properties": {
+      "item_group": "ember_foundry_example:main"
+    },
+    "block_properties": {
+      "hardness": 2,
+      "resistance": 6,
+      "translucent": false,
+      "mineable": "pickaxe"
+    }
+  },
+  "behaviour": {
+    "showcase": [
+      {
+        "type": "DYNAMIC",
+        "offset": {
+          "x": 0.5,
+          "y": 1.15,
+          "z": 0.5
+        },
+        "scale": {
+          "x": 0.45,
+          "y": 0.45,
+          "z": 0.45
+        },
+        "filter_items": [
+          "ember_foundry_example:machine_core",
+          "ember_foundry_example:foundry_seal"
+        ]
+      }
+    ]
+  },
+  "rendering": {
+    "model": "minecraft:block/chiseled_polished_blackstone"
+  }
+}

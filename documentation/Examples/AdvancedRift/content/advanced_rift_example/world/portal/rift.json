@@ -1,0 +1,34 @@
+{
+  "block": "advanced_rift_example:rift_stable",
+  "frame": "advanced_rift_example:rift_frame",
+  "dimension": "minecraft:the_nether",
+  "return_dimension": "minecraft:overworld",
+  "scale": 0.125,
+  "delay": 80,
+  "confusion": true,
+  "sound": "minecraft:block.portal.trigger",
+  "stability": {
+    "max": 100,
+    "decay": 1,
+    "interval": 40,
+    "collapse_block": "minecraft:air",
+    "variants": [
+      {
+        "threshold": 1,
+        "block": "advanced_rift_example:rift_collapsing"
+      },
+      {
+        "threshold": 40,
+        "block": "advanced_rift_example:rift_critical"
+      },
+      {
+        "threshold": 75,
+        "block": "advanced_rift_example:rift_unstable"
+      },
+      {
+        "threshold": 100,
+        "block": "advanced_rift_example:rift_stable"
+      }
+    ]
+  }
+}

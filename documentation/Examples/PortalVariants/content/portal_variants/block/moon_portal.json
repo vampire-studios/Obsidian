@@ -1,0 +1,18 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Moon Gate",
+    "block_properties": {
+      "collidable": false,
+      "luminance": 8,
+      "hardness": -1.0,
+      "resistance": 3600000.0
+    },
+    "vanilla_properties": [
+      "horizontal_axis"
+    ]
+  },
+  "rendering": {
+    "model": "minecraft:block/end_portal"
+  }
+}

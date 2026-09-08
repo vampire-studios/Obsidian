@@ -1,0 +1,14 @@
+{
+  "information": {
+    "name": "Alloy Blend",
+    "item_properties": {
+      "item_group": "ember_foundry_example:main"
+    }
+  },
+  "rendering": {
+    "item_model": "minecraft:item/blaze_powder"
+  },
+  "lore": [
+    "Fire in the Alloy Furnace."
+  ]
+}

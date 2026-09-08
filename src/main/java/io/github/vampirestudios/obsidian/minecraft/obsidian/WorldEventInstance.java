@@ -4,6 +4,9 @@ import io.github.vampirestudios.obsidian.Obsidian;
 import io.github.vampirestudios.obsidian.api.EventActionHandler;
 import io.github.vampirestudios.obsidian.api.InteractionContext;
 import io.github.vampirestudios.obsidian.api.obsidian.world.WorldEvent;
+import io.github.vampirestudios.obsidian.api.obsidian.world.EventObjective;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -41,6 +44,8 @@ public class WorldEventInstance {
 	private int ticksInStage;
 	private int ticksTotal;
 	private int killsInStage;
+	private final Map<String, Integer> objectiveProgress = new HashMap<>();
+	private final Map<String, List<BlockPos>> activated = new HashMap<>();
 	private boolean finished;
 
 	/**
@@ -73,6 +78,11 @@ public class WorldEventInstance {
 
 	/** Whether any guard has ever been spawned, so an event with none is not instantly lost. */
 	private boolean guardsSpawned;
+
+	/** What the sky was doing before an arena forced it, so the event can hand it back. */
+	private boolean weatherForced;
+	private boolean previousRaining;
+	private boolean previousThundering;
 
 	/** The block the event started on, so {@code fail_when.block_broken} can tell it has gone. */
 	private final BlockState originBlock;
@@ -115,8 +125,189 @@ public class WorldEventInstance {
 
 	/** Runs {@code on_start} and enters the first stage. */
 	public void start() {
+		// Register nearby players before the first action list runs, so an on_start announcement and
+		// other player-scoped setup actions reach the people who triggered the event immediately.
+		updateViewers();
+		applyArena();
 		run(definition.getEventActions("on_start"));
 		enterStage(0);
+	}
+
+	/**
+	 * Picks a saved run back up. The current stage begins again from its start: its mobs were discarded
+	 * when the server stopped, and respawning them is the only honest way to continue.
+	 */
+	public void resume(int stage, int runs, int ticks, List<UUID> people, Map<UUID, Integer> credit) {
+		participants.addAll(people);
+		contribution.putAll(credit);
+		ticksTotal = Math.max(0, ticks);
+		stageIndex = Math.max(0, stage);
+		runsOfStage = Math.max(1, runs);
+		updateViewers();
+		applyArena();
+		restartStage();
+	}
+
+	/**
+	 * Puts the event away without ending it: no {@code on_cancel}, no rewards, no cooldown. Its mobs go
+	 * with it, because the stage that spawned them will spawn them again when the run is picked up.
+	 */
+	public void suspend() {
+		if (finished) return;
+		finished = true;
+		releaseArena();
+		waveMobs.forEach(Entity::discard);
+		waveMobs.clear();
+		guards.forEach(Entity::discard);
+		guards.clear();
+		bar.removeAllPlayers();
+		bar.setVisible(false);
+	}
+
+	/** The state a saved run needs to be picked back up. */
+	public WorldEventData.Entry snapshot() {
+		return new WorldEventData.Entry(definition.id, origin, stageIndex, runsOfStage, ticksTotal,
+				List.copyOf(participants), Map.copyOf(contribution), Map.copyOf(objectiveProgress),
+				activated.entrySet().stream().collect(java.util.stream.Collectors.toUnmodifiableMap(
+						Map.Entry::getKey, entry -> List.copyOf(entry.getValue()))));
+	}
+
+	public void restoreObjectives(Map<String, Integer> progress, Map<String, List<BlockPos>> positions) {
+		for (EventObjective objective : objectives()) {
+			objectiveProgress.put(objective.id, Math.clamp(progress.getOrDefault(objective.id, 0), 0, objective.target()));
+			if (objective.type == EventObjective.Type.ACTIVATE_PATTERN) {
+				activated.put(objective.id, new ArrayList<>(positions.getOrDefault(objective.id, List.of())
+						.stream().distinct().limit(objective.count).toList()));
+			}
+		}
+	}
+
+	private List<EventObjective> objectives() {
+		WorldEvent.Stage stage = currentStage();
+		return stage == null || stage.advanceWhen == null ? List.of() : stage.advanceWhen.objectives;
+	}
+
+	private boolean near(EventObjective objective, BlockPos position) {
+		return position.distSqr(objective.at(origin)) <= (double) objective.radius * objective.radius;
+	}
+
+	private boolean incomplete(EventObjective objective) {
+		return objectiveProgress.getOrDefault(objective.id, 0) < objective.target();
+	}
+
+	/** Explicit sneak-click delivery; one stack is credited to at most one objective. */
+	public boolean deliver(Player player, BlockPos clicked, ItemStack held) {
+		if (finished || player.level() != level || player.isSpectator() || !player.isAlive()) return false;
+		for (EventObjective objective : objectives()) {
+			if (objective.type != EventObjective.Type.DELIVERY || !objective.at(origin).equals(clicked)
+					|| !incomplete(objective) || !objective.matches(held)) continue;
+			int amount = Math.min(held.getCount(), objective.count - objectiveProgress.getOrDefault(objective.id, 0));
+			held.shrink(amount);
+			objectiveProgress.merge(objective.id, amount, Integer::sum);
+			participants.add(player.getUUID());
+			player.displayClientMessage(Component.translatable("message.obsidian.objective.delivery",
+					objectiveProgress.get(objective.id), objective.count), true);
+			return true;
+		}
+		return false;
+	}
+
+	/** Reusing one altar never satisfies an objective asking for several structures. */
+	public boolean onPattern(BlockPos position, Identifier pattern, Player player) {
+		if (finished || player.level() != level) return false;
+		boolean changed = false;
+		for (EventObjective objective : objectives()) {
+			if (objective.type != EventObjective.Type.ACTIVATE_PATTERN || !pattern.equals(objective.pattern)
+					|| !near(objective, position) || !incomplete(objective)) continue;
+			List<BlockPos> seen = activated.computeIfAbsent(objective.id, _ -> new ArrayList<>());
+			if (seen.contains(position)) continue;
+			seen.add(position.immutable());
+			objectiveProgress.put(objective.id, seen.size());
+			participants.add(player.getUUID());
+			player.displayClientMessage(Component.translatable("message.obsidian.objective.activation",
+					seen.size(), objective.count), true);
+			changed = true;
+		}
+		return changed;
+	}
+
+	public boolean onProcessing(BlockPos position, Identifier station, String recipe) {
+		if (finished) return false;
+		boolean changed = false;
+		for (EventObjective objective : objectives()) {
+			if (objective.type == EventObjective.Type.PROCESSING && station.equals(objective.station)
+					&& recipe.equals(objective.recipe) && near(objective, position) && incomplete(objective)) {
+				objectiveProgress.merge(objective.id, 1, Integer::sum);
+				changed = true;
+			}
+		}
+		return changed;
+	}
+
+	private void tickObjectives() {
+		for (EventObjective objective : objectives()) {
+			if (objective.type != EventObjective.Type.HOLD_AREA || !incomplete(objective)) continue;
+			Vec3 centre = Vec3.atCenterOf(objective.at(origin));
+			List<ServerPlayer> present = level.players().stream().filter(player -> player.isAlive() && !player.isSpectator()
+					&& player.position().distanceToSqr(centre) <= (double) objective.radius * objective.radius).toList();
+			if (present.size() >= objective.minPlayers) {
+				objectiveProgress.merge(objective.id, 1, Integer::sum);
+				present.forEach(player -> participants.add(player.getUUID()));
+			} else if (objective.continuous) objectiveProgress.put(objective.id, 0);
+		}
+	}
+
+	/**
+	 * Imposes the arena's weather, remembering what the sky was doing first.
+	 *
+	 * <p>Weather is server-wide in this version, so this is deliberately the only thing an arena forces:
+	 * a fight can ask for a storm, and everyone gets the storm.
+	 */
+	private void applyArena() {
+		WorldEvent.Arena arena = definition.arena;
+		if (arena == null || arena.weather == null || arena.weather == WorldEvent.Weather.ANY) return;
+
+		previousRaining = level.isRaining();
+		previousThundering = level.isThundering();
+		weatherForced = true;
+		setWeather(arena.weather == WorldEvent.Weather.RAIN || arena.weather == WorldEvent.Weather.THUNDER,
+				arena.weather == WorldEvent.Weather.THUNDER);
+	}
+
+	/** Puts the sky back the way the event found it. */
+	private void releaseArena() {
+		if (!weatherForced) return;
+		weatherForced = false;
+		setWeather(previousRaining, previousThundering);
+	}
+
+	private void setWeather(boolean raining, boolean thundering) {
+		// The same call /weather makes, so the change reaches every client the way it normally would.
+		level.getServer().setWeatherParameters(raining ? 0 : 6000, raining || thundering ? 6000 : 0,
+				raining || thundering, thundering);
+	}
+
+	/**
+	 * Puts participants who wandered out of the arena back inside it.
+	 *
+	 * <p>Only participants: someone who was never in the fight is not trapped by walking past it.
+	 */
+	private void holdInside() {
+		WorldEvent.Arena arena = definition.arena;
+		if (arena == null || !arena.sealed) return;
+
+		double limit = definition.radius + arena.leewayValue();
+		Vec3 centre = Vec3.atCenterOf(origin);
+		for (ServerPlayer player : onlineParticipants()) {
+			if (player.isSpectator() || player.level() != level) continue;
+			Vec3 position = player.position();
+			double distance = position.distanceTo(centre);
+			if (distance <= limit) continue;
+
+			// Set down just inside the boundary, facing the way they came from.
+			Vec3 inside = centre.add(position.subtract(centre).normalize().scale(limit - 1));
+			player.teleportTo(inside.x, position.y, inside.z);
+		}
 	}
 
 	/**
@@ -136,9 +327,11 @@ public class WorldEventInstance {
 		ticksInStage++;
 		ticksTotal++;
 		pruneWave();
+		holdInside();
 
 		WorldEvent.Stage stage = currentStage();
 		releasePending(stage);
+		tickObjectives();
 
 		if (definition.timeLimit > 0 && ticksTotal >= definition.timeLimit) {
 			fail();
@@ -301,6 +494,8 @@ public class WorldEventInstance {
 	private void restartStage() {
 		ticksInStage = 0;
 		killsInStage = 0;
+		objectiveProgress.clear();
+		activated.clear();
 
 		if (stageIndex >= definition.stages.size()) {
 			complete();
@@ -327,6 +522,15 @@ public class WorldEventInstance {
 	}
 
 	private float progressOfStage(WorldEvent.Stage stage) {
+		float progress = legacyProgress(stage);
+		for (EventObjective objective : stage.advanceWhen == null ? List.<EventObjective>of() : stage.advanceWhen.objectives) {
+			progress = Math.min(progress, Math.clamp((float) objectiveProgress.getOrDefault(objective.id, 0)
+					/ objective.target(), 0.0F, 1.0F));
+		}
+		return progress;
+	}
+
+	private float legacyProgress(WorldEvent.Stage stage) {
 		WorldEvent.Advance advance = stage.advanceWhen;
 		if (advance == null || advance.isManual()) return 0.0F;
 
@@ -343,7 +547,7 @@ public class WorldEventInstance {
 		if (advance.kills != null && advance.kills.entity != null) {
 			return Math.clamp((float) killsInStage / advance.kills.count(), 0.0F, 1.0F);
 		}
-		return Math.clamp((float) ticksInStage / Math.max(1, advance.duration), 0.0F, 1.0F);
+		return advance.duration <= 0 ? 1.0F : Math.clamp((float) ticksInStage / advance.duration, 0.0F, 1.0F);
 	}
 
 	private Component title(WorldEvent.Stage stage) {
@@ -492,6 +696,7 @@ public class WorldEventInstance {
 	}
 
 	private void close() {
+		releaseArena();
 		WorldEvent.Stage stage = currentStage();
 		if (stage != null && stage.wave != null && stage.wave.despawnOnEnd) {
 			waveMobs.forEach(Entity::discard);

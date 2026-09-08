@@ -1,0 +1,14 @@
+{
+  "information": {
+    "name": "Stone Grit",
+    "item_properties": {
+      "item_group": "stoneworks_example:main"
+    }
+  },
+  "rendering": {
+    "item_model": "minecraft:item/gunpowder"
+  },
+  "lore": [
+    "Press four grit into a Rough Paver."
+  ]
+}

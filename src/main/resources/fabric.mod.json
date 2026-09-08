@@ -21,29 +21,34 @@
   "entrypoints": {
     "main": [
       "io.github.vampirestudios.obsidian.Obsidian",
-      "io.github.vampirestudios.obsidian.DispatchedAttachmentTest",
       "org.quiltmc.qsl.registry.attachment.impl.Initializer",
-      "org.quiltmc.qsl.block.content.registry.impl.BlockContentRegistriesImpl"
+      "org.quiltmc.qsl.block.content.registry.impl.BlockContentRegistriesImpl",
+      "net.fabricmc.fabric.impl.recipe.v1.book.RecipeBookImpl"
     ],
     "client": [
       "io.github.vampirestudios.obsidian.client.ClientInit",
       "org.quiltmc.qsl.registry.attachment.impl.client.ClientInitializer",
-      "org.quiltmc.qsl.block.content.registry.impl.client.BlockContentRegistriesClientInitializer"
+      "org.quiltmc.qsl.block.content.registry.impl.client.BlockContentRegistriesClientInitializer",
+      "net.fabricmc.fabric.impl.client.recipe.v1.book.RecipeBookImplClient"
     ]
   },
   "mixins": [
-    "fabric-resource-conditions-v1.mixins.json",
     "obsidian.mixins.json",
     "quilt_item_extensions.mixins.json",
     "qsl_content_other_enchantment.mixins.json",
     "quilt_fluid_extensions.mixins.json",
     "quilt_registry_entry_attachment.mixins.json",
-    "quilt_block_content_registry.mixins.json"
+    "quilt_block_content_registry.mixins.json",
+    "fabric-recipe-api-v2.mixins.json",
+    {
+      "config": "fabric-recipe-api-v2.client.mixins.json",
+      "environment": "client"
+    }
   ],
   "accessWidener": "obsidian.accesswidener",
 
   "depends": {
-    "fabricloader": ">=0.12.12",
+    "fabricloader": ">=0.19.5",
     "fabric-api": "*"
   },
   "custom": {

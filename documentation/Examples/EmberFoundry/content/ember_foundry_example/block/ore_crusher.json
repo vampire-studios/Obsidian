@@ -1,0 +1,41 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Ore Crusher",
+    "item_properties": {
+      "item_group": "ember_foundry_example:main"
+    },
+    "block_properties": {
+      "hardness": 2,
+      "resistance": 6,
+      "translucent": false,
+      "mineable": "pickaxe"
+    }
+  },
+  "behaviour": {
+    "processing": {
+      "type": "GRINDER",
+      "recipes": [
+        {
+          "id": "crush_copper",
+          "inputs": [
+            {
+              "item": "minecraft:raw_copper"
+            }
+          ],
+          "output": {
+            "item": "ember_foundry_example:crushed_copper",
+            "count": 2
+          },
+          "ticks": 160,
+          "experience": 0
+        }
+      ],
+      "comparator": "OUTPUT",
+      "finished_sound": "minecraft:block.anvil.use"
+    }
+  },
+  "rendering": {
+    "model": "minecraft:block/deepslate_tiles"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Watchtower Trophy Plinth",
+    "item_properties": {
+      "item_group": "watchtower_example:main"
+    },
+    "block_properties": {
+      "hardness": 2,
+      "resistance": 6,
+      "translucent": false,
+      "mineable": "pickaxe"
+    }
+  },
+  "behaviour": {
+    "showcase": [
+      {
+        "type": "DYNAMIC",
+        "offset": {
+          "x": 0.5,
+          "y": 1.15,
+          "z": 0.5
+        },
+        "scale": {
+          "x": 0.45,
+          "y": 0.45,
+          "z": 0.45
+        },
+        "filter_items": [
+          "watchtower_example:veteran_badge",
+          "watchtower_example:captain_seal"
+        ]
+      }
+    ]
+  },
+  "rendering": {
+    "model": "minecraft:block/polished_diorite"
+  }
+}

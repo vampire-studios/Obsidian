@@ -2,9 +2,9 @@
 
 A staged event with a boss bar: a fight, a siege, a countdown, a ritual that takes a while.
 
-An event does not start on its own. Something fires the `start_event` action — a
-[pattern](./Patterns.md) being activated, a block being clicked, an item being used — which is what
-keeps the format from needing triggers of its own.
+Usually something fires the `start_event` action — a [pattern](./Patterns.md) being activated, a block
+being clicked, an item being used — so most events need no trigger of their own. An event that should
+happen *to* players rather than be set off by them declares [`start_when`](#starting-itself) instead.
 
 ## Where it goes
 
@@ -13,6 +13,10 @@ obsidian_addons/ExamplePack/content/examplepack/world/event/cheese_siege.json
 ```
 
 The file name is the event id.
+
+For a complete copyable pack, see [Examples/WorldEvents](../Examples/WorldEvents/README.md). It uses
+vanilla mobs and items, so it needs no custom assets. [Examples/AdvancedRift](../Examples/AdvancedRift/README.md)
+shows the portal and repeating-event form of a rift.
 
 ## Example
 
@@ -72,6 +76,9 @@ Starting it from a [pattern](./Patterns.md):
 | `rewards` | — | What the participants get for finishing. See [Rewards](#rewards). |
 | `unique` | `false` | Whether only one copy may run per dimension. |
 | `cooldown` | `0` | Ticks after it ends before the same event may start again in that dimension. |
+| `start_when` | — | Conditions under which it starts itself. See [Starting itself](#starting-itself). |
+| `arena` | — | What it imposes on the world while it runs. See [The arena](#the-arena). |
+| `persist` | `false` | Whether a running copy survives a restart. See [Surviving a restart](#surviving-a-restart). |
 | `events` | — | `on_start`, `on_complete`, `on_cancel`, `on_fail`. See [Participants](#participants). |
 
 ### The bar
@@ -273,6 +280,11 @@ into it travels. Its `on_remove` closes the event when a player breaks it:
 }
 ```
 
+If the event changes the rift into another portal block as its stability falls, keep the `on_remove`
+action guarded with a `none_of` condition for every live variant. Replacing one variant with another
+fires the old block's removal event too; the guard lets a stage transition continue while still
+stopping the event when the portal is actually replaced with air or another block.
+
 **The event** places the block when it starts, leaks mobs forever, and clears the block when it ends:
 
 ```json
@@ -302,6 +314,40 @@ into it travels. Its `on_remove` closes the event when a player breaks it:
 
 **Opening one** is anything that fires `start_event` — a [pattern](./Patterns.md) built by a player, an
 item used, or a block's random tick with a `chance` condition for rifts that open on their own.
+
+For a portal definition with stability settings, an event can clear its anchor and open the framed
+portal directly:
+
+```json
+{
+  "events": {
+    "on_start": [
+      {
+        "action": "set_block",
+        "block": "minecraft:air"
+      },
+      {
+        "action": "open_portal",
+        "portal": "examplepack:rift"
+      }
+    ]
+  }
+}
+```
+
+A stage can then call `set_portal_stability` from its own `on_enter` list to move the portal to a
+specific threshold as the event progresses.
+
+A rift needs no frame at all if its portal declares a
+[free-standing form](./Portals.md#free-standing-portals). `place_portal` tears one open where the event
+is, mid-air if that is where the event is:
+
+```json
+{ "action": "place_portal", "portal": "examplepack:rift", "y": 1 }
+```
+
+Pair it with [`uses`](./Portals.md#closing-after-use) and the rift closes itself behind the people who
+went through, with nothing to clean up afterwards.
 
 The pieces each do one thing: the portal handles travel, the event handles the fight, the pattern handles
 the summoning, and `on_remove` closes the loop. Note `persistent: false` on the wave — rift spawn should
@@ -489,12 +535,131 @@ unavailable for a while after it finishes however it finished.
 
 Both are forgotten when the server stops, along with the running events themselves.
 
-## Events are not saved
+## Starting itself
 
-Running events live only as long as the server does. A fight interrupted by a restart is simply over —
-nothing is written to the save, and nothing resumes. That is nearly always what a pack wants rather than
-a half-finished siege waking up in an empty world, but it does mean an event should not be the only way
-to reach something important.
+An event with `start_when` does not wait to be triggered. Every `check_interval` ticks each online
+player is considered where they stand; if every condition holds and `chance` comes up, the event starts
+there. At most one copy starts per dimension per check, so a party standing together cannot roll the
+dice once each and start five sieges on one spot.
+
+```json
+{
+  "start_when": {
+    "dimensions": ["minecraft:overworld"],
+    "biomes": ["#minecraft:is_forest"],
+    "time_of_day": { "min": 13000, "max": 23000 },
+    "weather": "THUNDER",
+    "min_players": 2,
+    "check_interval": 200,
+    "chance": 0.05
+  }
+}
+```
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `dimensions` | any | Dimensions it may start in. |
+| `biomes` | any | Biomes the player must be standing in, as ids or `#tags`. |
+| `time_of_day` | any | `min` and `max` in clock ticks. A window may wrap midnight: `13000`–`1000` is night. |
+| `weather` | `ANY` | `ANY`, `CLEAR`, `RAIN` or `THUNDER`. |
+| `min_players` | `1` | Players within `radius` of the candidate, counting the candidate. |
+| `check_interval` | `200` | Ticks between checks. |
+| `chance` | `0.05` | Chance per check that a candidate who passed everything else starts it. |
+
+The event begins at the candidate's feet. `unique` and `cooldown` still apply, and are the usual way to
+stop an ambient event from firing repeatedly; without either, an event with a high `chance` will start
+again as soon as the last copy ends. Spectators are never candidates.
+
+## The arena
+
+`arena` is what the event does to the world around it, undone when it ends however it ends.
+
+```json
+{ "arena": { "weather": "THUNDER", "sealed": true, "leeway": 4 } }
+```
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `weather` | `ANY` | Weather forced while it runs. `ANY` leaves the sky alone. |
+| `sealed` | `false` | Whether participants who leave the radius are put back inside it. |
+| `leeway` | `4` | How far past the radius someone may stray first, in blocks. |
+
+Two things worth knowing. **Weather is server-wide in this version**, so a fight that asks for a storm
+gives everyone a storm, in every dimension, and hands back whatever the sky was doing when it ends.
+And `sealed` only holds *participants* — someone who was never in the fight can walk past it.
+
+There is no time control: this version of the game has no settable day-time clock, so an event cannot
+hold the sky at midnight. `start_when.time_of_day` can still wait for the right hour.
+
+## Surviving a restart
+
+By default a running event lives only as long as the server does. A fight interrupted by a restart is
+simply over — nothing is written to the save, and nothing resumes. That is what a pack wants far more
+often than a half-finished siege waking up in an empty world.
+
+`persist: true` changes that for events long enough that losing one to a restart would be worse.
+What comes back is the shape of the run: which stage it was on, how long it had been going, who took
+part and what they had contributed. What does not come back is the fight itself — **the current stage
+begins again from its start**, and its mobs are spawned fresh, because the old ones were discarded when
+the server stopped.
+
+So a persisted event is best thought of as resuming at the last stage boundary rather than at the exact
+moment of the shutdown. Two consequences worth designing around: a guard spawned by an earlier stage is
+not there any more, and a stage's `on_enter` actions run again when the run is picked up.
+
+A persisted event that is shut down is never cancelled, so `on_cancel` does not fire and its cooldown
+does not start.
+
+Either way, an event should not be the only way to reach something important.
+
+## Objectives beyond combat
+
+Put `objectives` inside a stage's `advance_when`. Every objective must finish. If the stage also has
+a duration, kills or wave-cleared condition, its existing completion condition must finish too. The
+boss bar follows the least-complete condition. Several players can contribute to the same objective.
+
+```json
+{
+  "name": { "text": "Prepare the workshop" },
+  "advance_when": {
+    "objectives": [
+      { "id": "supplies", "type": "DELIVERY", "item": "minecraft:cobblestone", "count": 16 },
+      { "id": "hold", "type": "HOLD_AREA", "radius": 5, "ticks": 200, "min_players": 1 }
+    ]
+  }
+}
+```
+
+To deliver, sneak-right-click the event origin with the required item in your main hand. Only the
+remaining amount is taken, including in creative mode. One click pays one objective in the nearest
+matching event. The area objective requires ten seconds with at least one living, non-spectating
+player inside its radius. Leaving before it completes resets the timer; `continuous: false` pauses
+instead. Completed objectives stay complete for the rest of that stage.
+
+| Type | Required fields | Progress |
+| --- | --- | --- |
+| `DELIVERY` | `item` OR `tag` | Number of items explicitly handed in, up to `count`. |
+| `HOLD_AREA` | none | Occupied ticks up to `ticks`, while at least `min_players` are present. |
+| `ACTIVATE_PATTERN` | `pattern` | Successful activations at `count` distinct structure positions within `radius`. Reusing one structure counts once. |
+| `PROCESSING` | `station`, `recipe` | Completed batches of the inline recipe at the named station block within `radius`, up to `count`. Hopper extraction does not count again. |
+
+All objectives need a stable, unique `id` within their stage. Optional `x`, `y`, `z` offsets move the
+delivery point or area center from the event origin in world axes. `radius` defaults to 4, `count` to 1,
+`ticks` to 200, `min_players` to 1, and `continuous` to true. `station` is the block identifier;
+`recipe` is the recipe's local `id`, such as `cobblestone_to_gravel`.
+
+An event started by a pattern uses the first occupied cell in its matched shape as its origin, as
+existing pattern actions do. Use an offset for delivery at another cell, and describe that spot in
+your event's `on_enter` message. Objective centers do not move the event's boss-bar viewing radius.
+Nearby matching events can each observe the same processing batch or structure activation; deliveries
+are credited only once. Objective actions do not add kill-contribution credit; participants still
+receive participation rewards.
+
+With `persist: true`, objective counters and distinct structure positions are saved. The wave and
+stage-enter actions still restart according to the existing persistence policy, but handed-in items
+remain credited. Stage advances and repeats reset objective progress. Bounds are 32 objectives per
+stage, counts up to 1,000,000, timers up to 1,200,000 ticks, radius/offsets up to 128 blocks, and up to
+100 required players.
 
 ## See also
 

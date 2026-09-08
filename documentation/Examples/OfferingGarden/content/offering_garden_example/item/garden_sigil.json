@@ -1,0 +1,14 @@
+{
+  "information": {
+    "name": "Garden Sigil",
+    "item_properties": {
+      "item_group": "offering_garden_example:main"
+    }
+  },
+  "rendering": {
+    "item_model": "minecraft:item/heart_of_the_sea"
+  },
+  "lore": [
+    "A keepsake earned by completing the three-pedestal offering."
+  ]
+}

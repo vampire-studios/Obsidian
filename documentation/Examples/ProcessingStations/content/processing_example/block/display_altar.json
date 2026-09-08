@@ -1,0 +1,15 @@
+{
+  "block_type": "block",
+  "information": { "name": "Example Display Altar" },
+  "behaviour": {
+    "showcase": [
+      {
+        "type": "DYNAMIC",
+        "offset": { "x": 0.5, "y": 1.05, "z": 0.5 },
+        "scale": { "x": 0.5, "y": 0.5, "z": 0.5 },
+        "filter_items": ["minecraft:amethyst_shard"]
+      }
+    ]
+  },
+  "rendering": { "model": "minecraft:block/chiseled_deepslate" }
+}

@@ -15,6 +15,8 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 
 /**
  * Matches a {@link Pattern}'s shape against the world.
@@ -33,10 +35,44 @@ public final class PatternMatcher {
 	private static final char EMPTY = '_';
 
 	/** A matched shape: every position it occupies, and which way round it was found. */
-	public record Match(List<BlockPos> positions, Direction facing) {
+	public record Match(List<BlockPos> positions, Direction facing, Map<String, List<BlockPos>> keyedPositions) {
 	}
 
 	private PatternMatcher() {
+	}
+
+	public record Problem(BlockPos position, String expected) {}
+	public record Preview(Match match, List<Problem> problems) {}
+
+	/** Finds the closest orientation, but only when the clicked cell itself belongs to the shape. */
+	public static @Nullable Preview preview(LevelAccessor level, BlockPos clicked, Pattern pattern) {
+		if (pattern.isEmpty()) return null;
+		Preview best = null;
+		for (Direction facing : pattern.rotate
+				? List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST) : List.of(Direction.NORTH)) {
+			for (Cell candidate : anchorCells(pattern)) {
+				char anchorKey = pattern.pattern.get(candidate.y()).get(candidate.z()).charAt(candidate.x());
+				if (anchorKey == EMPTY || !matches(level, clicked, anchorKey, pattern)) continue;
+				BlockPos origin = clicked.subtract(rotate(candidate.x(), candidate.y(), candidate.z(), facing));
+				List<BlockPos> positions = new ArrayList<>();
+				Map<String, List<BlockPos>> keyed = new HashMap<>();
+				List<Problem> problems = new ArrayList<>();
+				forEachCell(pattern, (x, y, z, key) -> {
+					if (key == WILDCARD) return;
+					BlockPos at = origin.offset(rotate(x, y, z, facing));
+					if (!matches(level, at, key, pattern)) problems.add(new Problem(at,
+							key == EMPTY ? "minecraft:air" : pattern.keys.getOrDefault(String.valueOf(key), "?")));
+					if (key != EMPTY) {
+						positions.add(at);
+						keyed.computeIfAbsent(String.valueOf(key), _ -> new ArrayList<>()).add(at);
+					}
+				});
+				if (best == null || problems.size() < best.problems().size()) {
+					best = new Preview(new Match(List.copyOf(positions), facing, Map.copyOf(keyed)), List.copyOf(problems));
+				}
+			}
+		}
+		return best;
 	}
 
 	/**
@@ -79,6 +115,7 @@ public final class PatternMatcher {
 	/** Tests the whole shape with its origin at {@code origin}. */
 	private static @Nullable Match matchAt(LevelAccessor level, BlockPos origin, Pattern pattern, Direction facing) {
 		List<BlockPos> positions = new ArrayList<>();
+		Map<String, List<BlockPos>> keyed = new HashMap<>();
 		boolean[] failed = {false};
 
 		forEachCell(pattern, (x, y, z, key) -> {
@@ -90,10 +127,13 @@ public final class PatternMatcher {
 				return;
 			}
 			// Cells that must be empty are part of the shape but not part of what it is made of.
-			if (key != EMPTY) positions.add(at);
+			if (key != EMPTY) {
+				positions.add(at);
+				keyed.computeIfAbsent(String.valueOf(key), _ -> new ArrayList<>()).add(at);
+			}
 		});
 
-		return failed[0] ? null : new Match(positions, facing);
+		return failed[0] ? null : new Match(List.copyOf(positions), facing, Map.copyOf(keyed));
 	}
 
 	private static boolean matches(LevelAccessor level, BlockPos pos, char key, Pattern pattern) {

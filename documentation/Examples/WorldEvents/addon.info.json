@@ -1,0 +1,10 @@
+{
+  "version": 5,
+  "format": "JSON",
+  "addon": {
+    "id": "world_events_example",
+    "name": "World Events Example",
+    "version": "1.0.0",
+    "format": "obsidian"
+  }
+}

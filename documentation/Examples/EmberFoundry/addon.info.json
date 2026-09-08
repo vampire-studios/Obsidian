@@ -1,0 +1,14 @@
+{
+  "version": 5,
+  "format": "JSON",
+  "addon": {
+    "id": "ember_foundry_example",
+    "name": "Ember Foundry",
+    "version": "1.0.0",
+    "description": "A complete ore-to-alloy production chain and a final assembly offering.",
+    "authors": [
+      "Obsidian Examples"
+    ],
+    "format": "obsidian"
+  }
+}

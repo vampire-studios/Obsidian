@@ -1,4 +1,4 @@
-accessWidener v2 official
+classTweaker v1 official
 accessible method net/minecraft/network/chat/TextColor <init> (I)V
 
 accessible method net/minecraft/client/model/geom/ModelLayers register (Ljava/lang/String;)Lnet/minecraft/client/model/geom/ModelLayerLocation;
@@ -41,3 +41,8 @@ accessible field net/minecraft/client/color/item/ItemTintSources ID_MAPPER Lnet/
 # Cauldron types: lets Obsidian add its own item interactions to the vanilla cauldron dispatchers
 accessible method net/minecraft/core/cauldron/CauldronInteraction$Dispatcher put (Lnet/minecraft/world/item/Item;Lnet/minecraft/core/cauldron/CauldronInteraction;)V
 accessible method net/minecraft/core/cauldron/CauldronInteraction$Dispatcher put (Lnet/minecraft/tags/TagKey;Lnet/minecraft/core/cauldron/CauldronInteraction;)V
+
+accessible class net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent$OverlayRecipeButton
+
+transitive-inject-interface net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent net/fabricmc/fabric/api/client/recipe/v1/book/FabricOverlayRecipeComponent
+transitive-inject-interface net/minecraft/client/gui/screens/recipebook/RecipeBookComponent net/fabricmc/fabric/api/client/recipe/v1/book/FabricRecipeBookComponent

@@ -1,0 +1,14 @@
+{
+  "information": {
+    "name": "Supply Bundle",
+    "item_properties": {
+      "item_group": "watchtower_example:main"
+    }
+  },
+  "rendering": {
+    "item_model": "minecraft:item/paper"
+  },
+  "lore": [
+    "Process at the Quartermaster to receive eight bread."
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "io.github.vampirestudios.obsidian.mixins.client",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+//    "SessionConfigurationMixin",
+//    "SessionHandshakeMixin",
+//    "MinecraftSessionMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

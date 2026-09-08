@@ -1,0 +1,14 @@
+{
+  "version": 5,
+  "format": "JSON",
+  "addon": {
+    "id": "stoneworks_example",
+    "name": "Stoneworks",
+    "version": "1.0.0",
+    "description": "Small material-processing and decorative-block tutorial.",
+    "authors": [
+      "Obsidian Examples"
+    ],
+    "format": "obsidian"
+  }
+}

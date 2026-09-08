@@ -31,26 +31,37 @@ public class Utils {
 		return resourceKey.identifier().getPath();
 	}
 
-	public static void registerAddon(File legacyInfoFile, File newInfoFile, Optional<File> fabricModJson) throws IOException {
+	public static void registerAddon(File legacyInfoFile, File newInfoFile, Optional<File> fabricModJson, String defaultFolderName) throws IOException {
+		Path packRoot = newInfoFile.toPath().toAbsolutePath().getParent();
 		if (legacyInfoFile.exists()) {
 			LegacyObsidianAddonInfo obsidianAddonInfo = AddonFormats.read(legacyInfoFile, LegacyObsidianAddonInfo.class);
-			LegacyObsidianAddon obsidianAddon = new LegacyObsidianAddon(obsidianAddonInfo, legacyInfoFile);
+			if (obsidianAddonInfo == null) throw new IOException("Empty addon info: " + legacyInfoFile);
+			// Before validation: an old pack should report its schema, not fail on fields this schema added.
 			if (obsidianAddonInfo.addonVersion != ObsidianAddonLoader.SCHEMA_VERSION) {
-				Obsidian.LOGGER.info("Found incompatible obsidian addon: {} with a version of {}", obsidianAddonInfo.displayName, obsidianAddonInfo.addonVersion);
+				Obsidian.LOGGER.info("Found incompatible obsidian addon: {} with a version of {}", legacyInfoFile, obsidianAddonInfo.addonVersion);
 				return;
 			}
+			validateNamespace(obsidianAddonInfo.namespace, legacyInfoFile);
+			if (obsidianAddonInfo.folderName == null || obsidianAddonInfo.folderName.isBlank()) obsidianAddonInfo.folderName = defaultFolderName;
+			if (obsidianAddonInfo.displayName == null || obsidianAddonInfo.displayName.isBlank()) obsidianAddonInfo.displayName = obsidianAddonInfo.namespace;
+			// Not addonVersion: that is the schema version, which would report "5" as the mod version.
+			if (obsidianAddonInfo.version == null || obsidianAddonInfo.version.isBlank()) obsidianAddonInfo.version = "1.0.0";
+			if (obsidianAddonInfo.authors == null) obsidianAddonInfo.authors = List.of();
+			LegacyObsidianAddon obsidianAddon = new LegacyObsidianAddon(obsidianAddonInfo, legacyInfoFile);
 			if (!ObsidianAddonLoader.OBSIDIAN_ADDONS.containsKey(Const.id(obsidianAddonInfo.namespace))) {
 				Obsidian.registerInRegistry(ObsidianAddonLoader.OBSIDIAN_ADDONS, obsidianAddonInfo.namespace, obsidianAddon);
 				Obsidian.LOGGER.info("Registering obsidian addon: {}", obsidianAddonInfo.displayName);
 			} else {
-				Obsidian.LOGGER.error("Found obsidian addon with invalid info file: {} with a version of {}", obsidianAddonInfo.displayName, obsidianAddonInfo.addonVersion);
+				Obsidian.LOGGER.warn("Skipping duplicate addon {} from {}: already registered from {}",
+						obsidianAddonInfo.namespace, legacyInfoFile, registeredOrigin(obsidianAddonInfo.namespace));
+				return;
 			}
 
 			if (fabricModJson.isPresent()) {
-				try {
+				try (var input = Files.newInputStream(fabricModJson.get().toPath())) {
 					FabricLoaderInterface.addMod(FabricLoaderImpl.INSTANCE, FabricLoaderInterface.createPlain(
-							Path.of("obsidian_addons/" + obsidianAddonInfo.folderName),
-							ModMetadataParser.parseMetadata(Files.newInputStream(fabricModJson.get().toPath()), "obsidian_addons/" + obsidianAddonInfo.folderName,
+							packRoot,
+							ModMetadataParser.parseMetadata(input, packRoot.toString(),
 									Collections.emptyList(), new VersionOverrides(), new DependencyOverrides(FabricLoader.getInstance().getConfigDir()), false),
 							false,
 							Collections.emptyList()
@@ -61,7 +72,7 @@ public class Utils {
 			} else {
 				try {
 					FabricLoaderInterface.addMod(FabricLoaderImpl.INSTANCE, FabricLoaderInterface.createPlain(
-							Path.of("obsidian_addons/" + obsidianAddonInfo.folderName),
+							packRoot,
 							new V1ModMetadata(
 									obsidianAddonInfo.namespace,
 									Version.parse(obsidianAddonInfo.version),
@@ -88,29 +99,34 @@ public class Utils {
 				} catch (VersionParsingException ignored) {
 				}
 			}
-		}
-		if (newInfoFile.exists()) {
+		} else if (newInfoFile.exists()) {
 			ObsidianAddonInfo obsidianAddonInfo = AddonFormats.read(newInfoFile, ObsidianAddonInfo.class);
-			ObsidianAddon obsidianAddon = new ObsidianAddon(obsidianAddonInfo, newInfoFile);
+			if (obsidianAddonInfo == null || obsidianAddonInfo.addon == null) throw new IOException("Missing addon object: " + newInfoFile);
+			// Before validation: an old pack should report its schema, not fail on fields this schema added.
 			if (obsidianAddonInfo.version != ObsidianAddonLoader.SCHEMA_VERSION) {
-				Obsidian.LOGGER.info("Found incompatible obsidian addon: {} with a version of {}", obsidianAddonInfo.addon.name, obsidianAddonInfo.version);
+				Obsidian.LOGGER.info("Found incompatible obsidian addon: {} with a version of {}", newInfoFile, obsidianAddonInfo.version);
 				return;
 			}
-			if (obsidianAddonInfo.addon != null && !ObsidianAddonLoader.OBSIDIAN_ADDONS.containsKey(Const.id(obsidianAddonInfo.addon.id))
-					&& obsidianAddonInfo.version == ObsidianAddonLoader.SCHEMA_VERSION) {
+			validateNamespace(obsidianAddonInfo.addon.id, newInfoFile);
+			if (obsidianAddonInfo.addon.folderName == null || obsidianAddonInfo.addon.folderName.isBlank()) obsidianAddonInfo.addon.folderName = defaultFolderName;
+			if (obsidianAddonInfo.addon.name == null || obsidianAddonInfo.addon.name.isBlank()) obsidianAddonInfo.addon.name = obsidianAddonInfo.addon.id;
+			if (obsidianAddonInfo.addon.version == null || obsidianAddonInfo.addon.version.isBlank()) obsidianAddonInfo.addon.version = "1.0.0";
+			if (obsidianAddonInfo.addon.authors == null) obsidianAddonInfo.addon.authors = List.of();
+			ObsidianAddon obsidianAddon = new ObsidianAddon(obsidianAddonInfo, newInfoFile);
+			if (!ObsidianAddonLoader.OBSIDIAN_ADDONS.containsKey(Const.id(obsidianAddonInfo.addon.id))) {
 				Obsidian.registerInRegistry(ObsidianAddonLoader.OBSIDIAN_ADDONS, obsidianAddonInfo.addon.id, obsidianAddon);
 				Obsidian.LOGGER.info("Registering obsidian addon: {}", obsidianAddonInfo.addon.name);
-			} else if (obsidianAddonInfo.version != ObsidianAddonLoader.SCHEMA_VERSION) {
-				Obsidian.LOGGER.warn("Found incompatible obsidian addon: {} with a version of {}", obsidianAddonInfo.addon.name, obsidianAddonInfo.addon.version);
 			} else {
-				Obsidian.LOGGER.error("Found obsidian addon with invalid info file: {} with a version of {}", obsidianAddonInfo.addon.name, obsidianAddonInfo.addon.version);
+				Obsidian.LOGGER.warn("Skipping duplicate addon {} from {}: already registered from {}",
+						obsidianAddonInfo.addon.id, newInfoFile, registeredOrigin(obsidianAddonInfo.addon.id));
+				return;
 			}
 
 			if (fabricModJson.isPresent()) {
-				try {
+				try (var input = Files.newInputStream(fabricModJson.get().toPath())) {
 					FabricLoaderInterface.addMod(FabricLoaderImpl.INSTANCE, FabricLoaderInterface.createPlain(
-							Path.of("obsidian_addons/" + obsidianAddonInfo.addon.folderName),
-							ModMetadataParser.parseMetadata(Files.newInputStream(fabricModJson.get().toPath()), "obsidian_addons/" + obsidianAddonInfo.addon.folderName,
+							packRoot,
+							ModMetadataParser.parseMetadata(input, packRoot.toString(),
 									Collections.emptyList(), new VersionOverrides(), new DependencyOverrides(FabricLoader.getInstance().getConfigDir()), false),
 							false,
 							List.of()
@@ -121,7 +137,7 @@ public class Utils {
 			} else {
 				try {
 					FabricLoaderInterface.addMod(FabricLoaderImpl.INSTANCE, FabricLoaderInterface.createPlain(
-							Path.of("obsidian_addons/" + obsidianAddonInfo.addon.folderName),
+							packRoot,
 							new V1ModMetadata(
 									obsidianAddonInfo.addon.id,
 									Version.parse(obsidianAddonInfo.addon.version),
@@ -152,17 +168,19 @@ public class Utils {
 
 	}
 
-    /*public static void registerAddon(Reader reader) {
-        ObsidianAddonInfo obsidianAddonInfo = Obsidian.GSON.fromJson(reader, ObsidianAddonInfo.class);
-        ObsidianAddon obsidianAddon = new ObsidianAddon(obsidianAddonInfo);
-        if (!ObsidianAddonLoader.OBSIDIAN_ADDONS.containsId(Const.id(obsidianAddon.getConfigPackInfo().addon.id)) &&
-                obsidianAddon.getConfigPackInfo().legacyVersion == ObsidianAddonLoader.SCHEMA_VERSION) {
-            Obsidian.registerInRegistry(ObsidianAddonLoader.OBSIDIAN_ADDONS, obsidianAddon.getConfigPackInfo().addon.id, obsidianAddon);
-            Obsidian.LOGGER.info(String.format("Registering obsidian addon: {}", obsidianAddon.getConfigPackInfo().addon.name));
-        } else {
-            Obsidian.LOGGER.info(String.format("Found incompatible obsidian addon: {} with a version of %d", obsidianAddon.getConfigPackInfo().addon.name, obsidianAddon.getConfigPackInfo().legacyVersion));
-        }
-    }*/
+	/** Names the pack that already claimed a namespace, so a conflict identifies both sides. */
+	private static String registeredOrigin(String namespace) {
+		var existing = ObsidianAddonLoader.OBSIDIAN_ADDONS.getValue(Const.id(namespace));
+		if (existing == null) return "an unknown pack";
+		File file = existing.getFile();
+		return file == null ? "an unknown pack" : file.toString();
+	}
+
+	private static void validateNamespace(String namespace, File infoFile) throws IOException {
+		if (namespace == null || !namespace.matches("[a-z0-9_.-]+")) {
+			throw new IOException("Invalid addon namespace in " + infoFile + ": " + namespace);
+		}
+	}
 
 	public static Identifier appendToPath(Identifier identifier, String suffix) {
 		return Identifier.fromNamespaceAndPath(identifier.getNamespace(), identifier.getPath() + suffix);

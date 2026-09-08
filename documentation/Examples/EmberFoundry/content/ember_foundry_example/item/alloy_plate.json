@@ -1,0 +1,14 @@
+{
+  "information": {
+    "name": "Alloy Plate",
+    "item_properties": {
+      "item_group": "ember_foundry_example:main"
+    }
+  },
+  "rendering": {
+    "item_model": "minecraft:item/iron_ingot"
+  },
+  "lore": [
+    "Two plates and a coil assemble into a Machine Core."
+  ]
+}

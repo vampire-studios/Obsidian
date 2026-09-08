@@ -462,6 +462,46 @@ it empties on close, not on break.
 copy them into the block item the way a shulker box does; without a pack-supplied component to carry
 them, they are simply gone.
 
+## Processing stations and displays
+
+Blocks can also expose a typed processing station or one or more display slots. These are
+mutually exclusive with `behaviour.container`; a processing block opens its station menu, while a
+display block lets players place and remove filtered items that are rendered at the declared offsets.
+
+```json
+{
+  "block_type": "block",
+  "behaviour": {
+    "processing": {
+      "type": "MIXER",
+      "recipes": [
+        {
+          "id": "two_to_one",
+          "inputs": [
+            { "item": "examplepack:powder" },
+            { "item": "examplepack:binder" }
+          ],
+          "output": { "item": "examplepack:compound" },
+          "ticks": 120
+        }
+      ]
+    }
+  }
+}
+```
+
+See [Processing Stations](./ProcessingStations.md) for the station profiles, custom overrides, fuel
+rules, and validation limits. A display can use `type: "BLOCK"`, `"ITEM"`, or `"DYNAMIC"`, plus
+`filter_items` and `filter_tags`; its slots can also serve as ritual offerings in a pattern.
+
+Each display slot also takes `place_sound` and `take_sound`. Without them a block lands with its own
+place sound and anything else with the sound an item frame makes, so a display is never silent.
+
+A display that declares the `lit` block state property in `vanilla_properties` switches it on while any
+of its slots holds a light-emitting block — a pedestal with a torch on it lights the room, and the
+pack's blockstate file decides what that looks like. A comparator beside a display reads how many of
+its slots are filled.
+
 ## Locks
 
 `behaviour.lock` puts a block behind a key item. Until it is opened the block does nothing at all —

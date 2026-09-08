@@ -24,6 +24,7 @@ public class WorldEvents implements AddonModule {
 		Identifier eventId = Identifier.fromNamespaceAndPath(id.modId(), AddonFormats.baseName(file));
 		try {
 			worldEvent.id = eventId;
+			worldEvent.validateObjectives();
 			register(ContentRegistries.WORLD_EVENTS, "world_event", eventId, worldEvent);
 		} catch (Exception e) {
 			failedRegistering("world_event", file.getName(), e);

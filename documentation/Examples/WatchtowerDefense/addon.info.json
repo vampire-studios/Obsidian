@@ -1,0 +1,14 @@
+{
+  "version": 5,
+  "format": "JSON",
+  "addon": {
+    "id": "watchtower_example",
+    "name": "Watchtower Defense",
+    "version": "1.0.0",
+    "description": "Three staged encounters, escalating rewards, and a quartermaster.",
+    "authors": [
+      "Obsidian Examples"
+    ],
+    "format": "obsidian"
+  }
+}

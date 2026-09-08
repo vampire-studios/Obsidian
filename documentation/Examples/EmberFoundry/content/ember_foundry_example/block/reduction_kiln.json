@@ -1,0 +1,53 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Reduction Kiln",
+    "item_properties": {
+      "item_group": "ember_foundry_example:main"
+    },
+    "block_properties": {
+      "hardness": 2,
+      "resistance": 6,
+      "translucent": false,
+      "mineable": "pickaxe"
+    }
+  },
+  "behaviour": {
+    "processing": {
+      "type": "FURNACE",
+      "recipes": [
+        {
+          "id": "reduce_copper",
+          "inputs": [
+            {
+              "item": "ember_foundry_example:copper_concentrate"
+            }
+          ],
+          "output": {
+            "item": "ember_foundry_example:refined_copper",
+            "count": 1
+          },
+          "ticks": 200,
+          "experience": 0.25
+        }
+      ],
+      "fuels": [
+        {
+          "item": "minecraft:charcoal",
+          "ticks": 1600
+        }
+      ],
+      "working_particle": "minecraft:smoke",
+      "comparator": "FUEL",
+      "gui": {
+        "colors": {
+          "panel": "#36251D",
+          "progress_fill": "#EA963B"
+        }
+      }
+    }
+  },
+  "rendering": {
+    "model": "minecraft:block/bricks"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "information": {
+    "name": "Signal Baton",
+    "item_properties": {
+      "item_group": "watchtower_example:main"
+    }
+  },
+  "rendering": {
+    "item_model": "minecraft:item/stick"
+  },
+  "lore": [
+    "Click a muster marker to begin its encounter. Reusable."
+  ]
+}

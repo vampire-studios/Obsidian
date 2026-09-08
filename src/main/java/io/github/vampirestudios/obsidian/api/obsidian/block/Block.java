@@ -245,6 +245,7 @@ public class Block {
 		public boolean rotateSmooth;
 
 		public Container container;
+		public ProcessingSettings processing;
 		public Lock lock;
 		public List<Seat> seat;
 		public List<Showcase> showcase;
@@ -383,9 +384,19 @@ public class Block {
 			public Vector3f offset;
 			public Vector3f scale;
 			public Quaternionf rotation;
-			public Type type;
+			@SerializedName("rotation_degrees")
+			public Vector3f rotationDegrees;
+			public Type type = Type.DYNAMIC;
+			@SerializedName(value = "filter_items", alternate = {"filterItems"})
 			public List<Identifier> filterItems;
+			@SerializedName(value = "filter_tags", alternate = {"filterTags"})
 			public List<Identifier> filterTags;
+			/** Played when something is put on this slot. Defaults to the item's own place sound. */
+			@SerializedName("place_sound")
+			public Identifier placeSound;
+			/** Played when something is taken off this slot. Defaults to the item frame's. */
+			@SerializedName("take_sound")
+			public Identifier takeSound;
 
 			public static enum Type {
 				BLOCK,

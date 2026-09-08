@@ -11,7 +11,18 @@ import io.github.vampirestudios.obsidian.api.obsidian.item.*;
 import io.github.vampirestudios.obsidian.api.obsidian.ui.GUI;
 import io.github.vampirestudios.obsidian.client.palette.PaletteTintSource;
 import io.github.vampirestudios.obsidian.client.renderer.RotationBlockRenderer;
+import io.github.vampirestudios.obsidian.client.renderer.DisplayRenderer;
 import io.github.vampirestudios.obsidian.client.renderer.SeatEntityRenderer;
+import io.github.vampirestudios.obsidian.client.screen.ContentPackEditorScreen;
+import io.github.vampirestudios.obsidian.client.screen.PackValidationScreen;
+import io.github.vampirestudios.obsidian.client.screen.ProcessingGuiClient;
+import io.github.vampirestudios.obsidian.client.screen.ProcessingScreen;
+import io.github.vampirestudios.obsidian.minecraft.obsidian.ProcessingMenu;
+import io.github.vampirestudios.obsidian.registry.OMenus;
+import io.github.vampirestudios.obsidian.minecraft.obsidian.DisplayBlockEntity;
+import io.github.vampirestudios.obsidian.minecraft.obsidian.PortalEntity;
+import io.github.vampirestudios.obsidian.minecraft.obsidian.SlottedBlockLogic;
+import io.github.vampirestudios.obsidian.utils.Utils;
 import io.github.vampirestudios.obsidian.registry.OBE;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import io.github.vampirestudios.obsidian.configPack.LegacyObsidianAddonInfo;
@@ -29,6 +40,9 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.commands.arguments.IdentifierArgument;
@@ -98,8 +112,29 @@ public class ClientInit implements ClientModInitializer {
 		EntityRenderers.register(Obsidian.THROWN_KNIFE, ThrownItemRenderer::new);
 		EntityRenderers.register(Obsidian.PROJECTILE, ThrownItemRenderer::new);
 		EntityRenderers.register(Obsidian.PROJECTILE_ARROW, io.github.vampirestudios.obsidian.client.renderer.ProjectileArrowRenderer::new);
+		EntityRenderers.register(Obsidian.PORTAL, io.github.vampirestudios.obsidian.client.renderer.PortalEntityRenderer::new);
+		PortalEntity.onClientOpened(io.github.vampirestudios.obsidian.client.sound.PortalHumSound::start);
 
 		BlockEntityRendererRegistry.register(OBE.ROTATION_BLOCK, RotationBlockRenderer::new);
+		registerDisplayRenderers();
+		registerProcessingScreens();
+
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, _) -> dispatcher.register(
+				ClientCommands.literal("obsidian")
+						.then(ClientCommands.literal("inspect")
+								.executes(_ -> openInspector(false))
+								.then(ClientCommands.literal("held").executes(_ -> openInspector(true))))
+						.then(ClientCommands.literal("editor")
+								.executes(_ -> openContentPackEditor()))
+						.then(ClientCommands.literal("validate")
+								.executes(_ -> {
+									Minecraft client = Minecraft.getInstance();
+									client.execute(() -> client.gui.setScreen(
+											new PackValidationScreen(null)));
+									return 1;
+								}))
+		));
+
 		ObsidianAddonLoader.OBSIDIAN_ADDONS.forEach(iAddonPack -> {
 			String id;
 			if (iAddonPack.getConfigPackInfo() instanceof LegacyObsidianAddonInfo legacyObsidianAddonInfo) {
@@ -147,6 +182,51 @@ public class ClientInit implements ClientModInitializer {
 				});
 			}
 		});
+	}
+
+	/**
+	 * Without a screen for each processing menu type the server opens a menu the client cannot show:
+	 * the station's inventory would be live but invisible.
+	 */
+	private static void registerProcessingScreens() {
+		ProcessingGuiClient.register();
+		// The menu is built by vanilla, so this is where the settings the server sent are handed over.
+		ProcessingMenu.onIncomingGui(ProcessingGuiClient::take);
+		MenuScreens.register(OMenus.PROCESSING_SINGLE, ProcessingScreen::new);
+		MenuScreens.register(OMenus.PROCESSING_DUAL, ProcessingScreen::new);
+		MenuScreens.register(OMenus.PROCESSING_FUEL, ProcessingScreen::new);
+		MenuScreens.register(OMenus.PROCESSING_FUEL_DUAL, ProcessingScreen::new);
+	}
+
+	/** Only display blocks draw anything of their own; a station's slots live in its screen. */
+	@SuppressWarnings("unchecked")
+	private static void registerDisplayRenderers() {
+		for (Block definition : ContentRegistries.BLOCKS) {
+			if (!SlottedBlockLogic.enabled(definition) || SlottedBlockLogic.isProcessing(definition)
+					|| definition.behaviour.showcase == null || definition.behaviour.showcase.isEmpty()) {
+				continue;
+			}
+			Identifier id = Utils.appendToPath(definition.information.id, "_be");
+			var type = BuiltInRegistries.BLOCK_ENTITY_TYPE.getValue(id);
+			if (type != null) {
+				BlockEntityRendererRegistry.register(
+						(BlockEntityType<DisplayBlockEntity>) type, DisplayRenderer::new);
+			}
+		}
+	}
+
+	private static int openInspector(boolean held) {
+		Minecraft client = Minecraft.getInstance();
+		var screen = new io.github.vampirestudios.obsidian.client.screen.PackInspectionScreen(null, held);
+		client.execute(() -> client.gui.setScreen(screen));
+		return 1;
+	}
+
+	private static int openContentPackEditor() {
+		Minecraft mc = Minecraft.getInstance();
+		// Deferred: the chat screen closes right after the command runs and would otherwise clobber this.
+		mc.execute(() -> mc.gui.setScreen(new ContentPackEditorScreen(null)));
+		return 1;
 	}
 
 	/**

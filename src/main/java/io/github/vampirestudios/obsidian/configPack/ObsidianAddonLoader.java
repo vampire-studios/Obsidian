@@ -47,8 +47,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 import java.util.stream.Collectors;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
 
 public class ObsidianAddonLoader {
 	public static final File OBSIDIAN_ADDON_DIRECTORY = FabricLoader.getInstance().getGameDir().resolve("obsidian_addons").toFile();
@@ -66,41 +64,98 @@ public class ObsidianAddonLoader {
 			SERVER_OBSIDIAN_ADDON_DIRECTORY.mkdirs();
 	}
 
+	/**
+	 * Metadata discovery for the existing sync receiver; this does not initialize late registry content.
+	 * Do not call at startup: cached packs belong to their server session, not every world.
+	 */
 	public static void loadServerObsidianAddons() {
-		File[] entries = SERVER_OBSIDIAN_ADDON_DIRECTORY.listFiles();
-		if (entries == null || entries.length == 0) return;
-		for (File hashDir : entries) {
-			register(hashDir, "addon.info.pack", "addon.info.json");
-		}
+		discoverPacks(SERVER_OBSIDIAN_ADDON_DIRECTORY);
 	}
 
-	public static void register(File file, String legacyFile, String newFile) {
-		if (file.isDirectory()) {
-			try {
-				File legacyPackInfoFile = new File(file, legacyFile);
-				// the info file may be written in any supported format, not just the json one
-				File newPackInfoFile = AddonFormats.resolve(file, AddonFormats.baseName(newFile));
-				Optional<File> fabricModJson;
-				if (new File(file, "fabric.mod.json").exists())
-					fabricModJson = Optional.of(new File(file, "fabric.mod.json"));
-				else fabricModJson = Optional.empty();
-				Utils.registerAddon(legacyPackInfoFile, newPackInfoFile, fabricModJson);
-			} catch (Exception e) {
-				Obsidian.LOGGER.error("Failed to load obsidian addon!", e);
-			}
-		} else if (file.isFile() && file.getName().toLowerCase(Locale.ROOT).endsWith(".zip")) {
-			try (ZipFile zipFile = new ZipFile(file)) {
-				ZipEntry packInfoEntry = zipFile.getEntry(legacyFile);
-				ZipEntry packInfoEntry1 = zipFile.getEntry(newFile);
-                /*if (packInfoEntry != null) {
-                    Utils.registerAddon(new InputStreamReader(zipFile.getInputStream(packInfoEntry)));
-                } else if (packInfoEntry1 != null) {
-                    Utils.registerAddon(null, new InputStreamReader(zipFile.getInputStream(packInfoEntry1)));
-                }*/
-			} catch (Exception e) {
-				Obsidian.LOGGER.error("Failed to load obsidian addon from zip!", e);
-			}
+	private static void discoverPacks(File directory) {
+		File[] entries = directory.listFiles();
+		if (entries == null) return;
+		Arrays.sort(entries, Comparator.comparing(File::getName));
+
+		Path cacheDirectory = cacheDirectoryFor(directory);
+		Set<Path> liveRoots = new HashSet<>();
+		for (File entry : entries) {
+			AddonPackSource source = register(entry, "addon.info.pack", "addon.info.json", cacheDirectory);
+			if (source != null) liveRoots.add(source.root());
 		}
+		AddonPackSource.pruneCache(cacheDirectory, liveRoots);
+	}
+
+	/**
+	 * Each pack directory gets its own cache subdirectory. The addon and server-sync directories are
+	 * scanned at different times, so a shared cache would let one prune the other's live entries.
+	 */
+	private static Path cacheDirectoryFor(File sourceDirectory) {
+		return FabricLoader.getInstance().getGameDir().resolve(".obsidian").resolve("pack-cache")
+				.resolve(sourceDirectory.getName());
+	}
+
+	/** Returns the resolved pack source, or null when nothing usable was extracted. */
+	public static AddonPackSource register(File file, String legacyFile, String newFile, Path cacheDirectory) {
+		if (!file.isDirectory() && !(file.isFile() && file.getName().toLowerCase(Locale.ROOT).endsWith(".zip"))) return null;
+		AddonPackSource source;
+		try {
+			source = AddonPackSource.open(file.toPath(), cacheDirectory);
+		} catch (Exception e) {
+			Obsidian.LOGGER.error("Failed to open obsidian addon from {}", file, e);
+			return null;
+		}
+		try {
+			File root = source.root().toFile();
+			File legacyPackInfoFile = new File(root, legacyFile);
+			File newPackInfoFile = AddonFormats.resolve(root, AddonFormats.baseName(newFile));
+			if (!legacyPackInfoFile.isFile() && !newPackInfoFile.isFile()) {
+				File nested = findNestedPackRoot(root, legacyFile, newFile);
+				if (nested == null) {
+					Obsidian.LOGGER.warn("Skipping addon {}: no addon info file at the pack root", source.origin());
+					// Still live: the extraction succeeded, so keep it rather than redoing it every launch.
+					return source;
+				}
+				Obsidian.LOGGER.warn("Addon {} is wrapped in an extra '{}' directory; loading from inside it. "
+						+ "Put the info file at the pack root instead.", source.origin(), nested.getName());
+				root = nested;
+				legacyPackInfoFile = new File(root, legacyFile);
+				newPackInfoFile = AddonFormats.resolve(root, AddonFormats.baseName(newFile));
+			}
+			if (!legacyPackInfoFile.isFile()) {
+				ObsidianAddonInfo info = AddonFormats.read(newPackInfoFile, ObsidianAddonInfo.class);
+				if (info != null && info.serverSync) {
+					Obsidian.LOGGER.warn("Ignoring disabled server_sync flag for addon {}; loading it as a normal addon", source.origin());
+				}
+			}
+			File fabricModJson = new File(root, "fabric.mod.json");
+			Utils.registerAddon(legacyPackInfoFile, newPackInfoFile,
+					fabricModJson.isFile() ? Optional.of(fabricModJson) : Optional.empty(), source.defaultFolderName());
+		} catch (Exception e) {
+			Obsidian.LOGGER.error("Failed to load obsidian addon from {}", file, e);
+		}
+		return source;
+	}
+
+	/**
+	 * Handles the common packaging mistake of zipping a pack together with its enclosing folder.
+	 * Only a single unambiguous directory qualifies, so a genuine pack root is never second-guessed.
+	 */
+	private static File findNestedPackRoot(File root, String legacyFile, String newFile) {
+		File[] children = root.listFiles();
+		if (children == null) return null;
+		File onlyDirectory = null;
+		for (File child : children) {
+			String name = child.getName();
+			// Archive tools add these next to the wrapper directory; they do not make the root ambiguous.
+			if (name.startsWith(".") || name.equals("__MACOSX") || name.equals("Thumbs.db")) continue;
+			if (!child.isDirectory() || onlyDirectory != null) return null;
+			onlyDirectory = child;
+		}
+		if (onlyDirectory == null) return null;
+		boolean hasInfo = new File(onlyDirectory, legacyFile).isFile()
+				|| AddonFormats.resolve(onlyDirectory, AddonFormats.baseName(newFile)).isFile();
+		return hasInfo ? onlyDirectory : null;
 	}
 
 	private static List<Path> findObsRoots(Path packRoot, String namespace) {
@@ -117,10 +172,7 @@ public class ObsidianAddonLoader {
 
 	public static void loadObsidianAddons() {
 		ContentPackSyncManager.reset();
-		for (File file : Objects.requireNonNull(OBSIDIAN_ADDON_DIRECTORY.listFiles())) {
-			// Load Packs
-			register(file, "addon.info.pack", "addon.info.json");
-		}
+		discoverPacks(OBSIDIAN_ADDON_DIRECTORY);
 
 		String moduleText;
 		if (OBSIDIAN_ADDONS.keySet().size() > 1) {
@@ -158,10 +210,10 @@ public class ObsidianAddonLoader {
 
 			Obsidian.LOGGER.info(" - {}", name);
 
-			Path packRoot = Path.of(OBSIDIAN_ADDON_DIRECTORY.getPath(), folderName);
+			Path packRoot = pack.getFile().toPath().toAbsolutePath().getParent();
 			ContentPackSyncManager.registerPack(id, version, format, folderName, packRoot);
 
-			String path = OBSIDIAN_ADDON_DIRECTORY.getPath() + "/" + folderName + "/content/" + id;
+			String path = packRoot.resolve("content").resolve(id).toString();
 			REGISTRY_HELPER = RegistryHelper.createRegistryHelper(id);
 
 			try {
@@ -170,7 +222,7 @@ public class ObsidianAddonLoader {
 				throwable.printStackTrace();
 			}
 
-			ScriptManager mgr = new ScriptManager(Path.of(OBSIDIAN_ADDON_DIRECTORY.getPath(), folderName));
+			ScriptManager mgr = new ScriptManager(packRoot);
 			try {
 				mgr.loadAll();
 				mgr.registerFabricEvents();
@@ -450,9 +502,12 @@ public class ObsidianAddonLoader {
 						continue;
 					}
 					try {
+						ContentSources.begin(addon, addonModule.getType(), file);
 						addonModule.init(addon, file, id);
 					} catch (IOException e) {
 						e.printStackTrace();
+					} finally {
+						ContentSources.end();
 					}
 				}
 			}
@@ -463,7 +518,11 @@ public class ObsidianAddonLoader {
 		if (type != null && !type.isEmpty())
 			Obsidian.LOGGER.info("Registered {} {}.", type, name);
 		if (list.get(name).isPresent()) return list.getValue(name);
-		else return Registry.register(list, name, idk);
+		else {
+			T registered = Registry.register(list, name, idk);
+			ContentSources.registered(name, idk);
+			return registered;
+		}
 	}
 
 	/**

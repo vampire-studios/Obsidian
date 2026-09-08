@@ -1,0 +1,54 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Quartermaster",
+    "item_properties": {
+      "item_group": "watchtower_example:main"
+    },
+    "block_properties": {
+      "hardness": 2,
+      "resistance": 6,
+      "translucent": false,
+      "mineable": "pickaxe"
+    }
+  },
+  "behaviour": {
+    "processing": {
+      "type": "GRINDER",
+      "recipes": [
+        {
+          "id": "buy_supplies",
+          "inputs": [
+            {
+              "item": "watchtower_example:service_token",
+              "count": 4
+            }
+          ],
+          "output": {
+            "item": "watchtower_example:supply_bundle",
+            "count": 1
+          },
+          "ticks": 40,
+          "experience": 0
+        },
+        {
+          "id": "unpack_supplies",
+          "inputs": [
+            {
+              "item": "watchtower_example:supply_bundle"
+            }
+          ],
+          "output": {
+            "item": "minecraft:bread",
+            "count": 8
+          },
+          "ticks": 40,
+          "experience": 0
+        }
+      ]
+    }
+  },
+  "rendering": {
+    "model": "minecraft:block/oak_planks"
+  }
+}

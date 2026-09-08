@@ -19,6 +19,10 @@ import java.util.Map;
 public class Pattern {
 
 	public transient Identifier id;
+	public io.github.vampirestudios.obsidian.api.obsidian.NameInformation name;
+	/** Emit a short marker at problem cells when giving feedback. */
+	@SerializedName("feedback_particles")
+	public boolean feedbackParticles = false;
 
 	/**
 	 * The shape, bottom layer first.
@@ -61,6 +65,84 @@ public class Pattern {
 
 	/** What activating costs, beyond the activator itself. */
 	public Cost cost;
+
+	/** Each matching cell with this key supplies one display slot. Checked before any cost is paid. */
+	public List<Offering> offerings = new ArrayList<>();
+
+	public static class Offering extends io.github.vampirestudios.obsidian.api.obsidian.block.ProcessingSettings.Input {
+		public String key;
+		public int slot = 0;
+		public boolean consume = true;
+	}
+
+	public void validate() {
+		if (isEmpty() || keys == null) throw new IllegalArgumentException("Pattern needs a non-empty shape and keys object");
+		var used = new java.util.HashSet<String>();
+		for (var layer : pattern) {
+			if (layer == null) continue;
+			for (String row : layer) {
+				if (row == null) continue;
+				for (char key : row.toCharArray()) {
+					if (key == ' ' || key == '_') continue;
+					String symbol = String.valueOf(key);
+					String declared = keys.get(symbol);
+					if (declared == null || Identifier.tryParse(declared.startsWith("#") ? declared.substring(1) : declared) == null)
+						throw new IllegalArgumentException("Pattern key '" + symbol + "' needs a valid block id or #tag");
+					used.add(symbol);
+				}
+			}
+		}
+		if (used.isEmpty()) throw new IllegalArgumentException("Pattern needs a non-empty block cell to click");
+		if (anchor != null && (anchor.length() != 1 || !used.contains(anchor)))
+			throw new IllegalArgumentException("Pattern anchor must name one non-empty cell used in its shape");
+		if (cost != null) {
+			if (cost.items == null || cost.experienceLevels < 0)
+				throw new IllegalArgumentException("Pattern cost needs an items list and non-negative experience_levels");
+			Map<Identifier, Integer> totals = new HashMap<>();
+			for (Cost.Entry entry : cost.items) {
+				if (entry == null || entry.item == null || entry.count < 1)
+					throw new IllegalArgumentException("Pattern cost items need an item id and positive count");
+				totals.merge(entry.item, entry.count, Math::addExact);
+			}
+			if (activator != null && consumeActivator) totals.merge(activator, 1, Math::addExact);
+		}
+		validateOfferings();
+	}
+
+	public void validateOfferings() {
+		if (offerings == null) {
+			throw new IllegalArgumentException("offerings must be a list");
+		}
+		if (offerings.isEmpty()) {
+			return;
+		}
+		if (anchor == null || anchor.length() != 1 || anchor.equals(" ") || anchor.equals("_")
+				|| keys == null || !keys.containsKey(anchor)) {
+			throw new IllegalArgumentException("Patterns with offerings need a named single-character anchor");
+		}
+		var used = new java.util.HashSet<String>();
+		for (Offering offering : offerings) {
+			if (offering == null
+					|| offering.key == null
+					|| offering.key.length() != 1
+					|| keys == null
+					|| !keys.containsKey(offering.key)
+					|| offering.key.equals(" ")
+					|| offering.key.equals("_")
+					|| offering.slot < 0
+					|| offering.slot >= 8
+					|| (offering.item == null) == (offering.tag == null)
+					|| offering.count != 1
+					|| !used.add(offering.key + ":" + offering.slot)) {
+				throw new IllegalArgumentException("Offerings need a unique key/slot, item OR tag, slot 0–7 and count 1");
+			}
+			boolean present = pattern != null && pattern.stream().filter(java.util.Objects::nonNull).flatMap(List::stream)
+					.filter(java.util.Objects::nonNull).anyMatch(row -> row.contains(offering.key));
+			if (!present) {
+				throw new IllegalArgumentException("Offering key is absent from the pattern: " + offering.key);
+			}
+		}
+	}
 
 	/**
 	 * Action lists keyed by event name, in the shared event format. {@code on_activate} runs when the

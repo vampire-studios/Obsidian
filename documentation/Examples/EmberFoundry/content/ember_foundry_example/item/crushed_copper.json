@@ -1,0 +1,14 @@
+{
+  "information": {
+    "name": "Crushed Copper",
+    "item_properties": {
+      "item_group": "ember_foundry_example:main"
+    }
+  },
+  "rendering": {
+    "item_model": "minecraft:item/raw_copper"
+  },
+  "lore": [
+    "Wash this with sand to obtain Copper Concentrate."
+  ]
+}

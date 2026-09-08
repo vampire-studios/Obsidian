@@ -1,0 +1,14 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Session Gem Block",
+    "block_properties": {
+      "hardness": 1.5,
+      "resistance": 6.0,
+      "luminance": 4
+    }
+  },
+  "rendering": {
+    "model": "minecraft:block/amethyst_block"
+  }
+}

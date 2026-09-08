@@ -1,0 +1,29 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Rift Ritual Altar"
+  },
+  "behaviour": {
+    "showcase": [
+      {
+        "type": "DYNAMIC",
+        "offset": {
+          "x": 0.5,
+          "y": 1.08,
+          "z": 0.5
+        },
+        "scale": {
+          "x": 0.55,
+          "y": 0.55,
+          "z": 0.55
+        },
+        "filter_items": [
+          "advanced_rift_example:rift_core"
+        ]
+      }
+    ]
+  },
+  "rendering": {
+    "model": "minecraft:block/chiseled_deepslate"
+  }
+}

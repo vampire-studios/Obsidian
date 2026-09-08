@@ -1,0 +1,11 @@
+{
+  "pattern": [["g"]],
+  "keys": { "g": "minecraft:gold_block" },
+  "anchor": "g",
+  "activator": "minecraft:clock",
+  "events": {
+    "on_activate": [
+      { "action": "start_event", "event": "world_events_example:village_defense" }
+    ]
+  }
+}

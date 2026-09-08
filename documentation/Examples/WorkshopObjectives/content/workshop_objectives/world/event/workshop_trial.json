@@ -1,0 +1,19 @@
+{
+  "name": { "text": "Workshop trial" },
+  "radius": 24,
+  "unique": true,
+  "persist": true,
+  "cancel_when_empty": false,
+  "bar": { "color": "green" },
+  "stages": [{
+    "name": { "text": "Supply 8 cobble, hold 5s, activate 2 beacons, mix 3 batches" },
+    "advance_when": {
+      "objectives": [
+        { "id": "supplies", "type": "DELIVERY", "item": "minecraft:cobblestone", "count": 8 },
+        { "id": "hold", "type": "HOLD_AREA", "radius": 4, "ticks": 100 },
+        { "id": "beacons", "type": "ACTIVATE_PATTERN", "pattern": "workshop_objectives:activate_beacon", "radius": 16, "count": 2 },
+        { "id": "mixing", "type": "PROCESSING", "station": "workshop_objectives:mixer", "recipe": "mix_gravel", "radius": 16, "count": 3 }
+      ]
+    }
+  }]
+}

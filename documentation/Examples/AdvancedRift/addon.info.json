@@ -1,0 +1,10 @@
+{
+  "version": 5,
+  "format": "JSON",
+  "addon": {
+    "id": "advanced_rift_example",
+    "name": "Advanced Rift Example",
+    "version": "1.0.0",
+    "format": "obsidian"
+  }
+}

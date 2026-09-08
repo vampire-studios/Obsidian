@@ -1,0 +1,39 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Plate Press",
+    "item_properties": {
+      "item_group": "ember_foundry_example:main"
+    },
+    "block_properties": {
+      "hardness": 2,
+      "resistance": 6,
+      "translucent": false,
+      "mineable": "pickaxe"
+    }
+  },
+  "behaviour": {
+    "processing": {
+      "type": "PRESS",
+      "recipes": [
+        {
+          "id": "stamp_plate",
+          "inputs": [
+            {
+              "item": "ember_foundry_example:ember_alloy"
+            }
+          ],
+          "output": {
+            "item": "ember_foundry_example:alloy_plate",
+            "count": 1
+          },
+          "ticks": 100,
+          "experience": 0
+        }
+      ]
+    }
+  },
+  "rendering": {
+    "model": "minecraft:block/iron_block"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Critical Rift",
+    "block_properties": {
+      "collidable": false,
+      "luminance": 15,
+      "hardness": -1.0,
+      "resistance": 3600000.0
+    },
+    "vanilla_properties": [
+      "horizontal_axis"
+    ]
+  },
+  "events": {
+    "on_remove": [
+      {
+        "action": "stop_event",
+        "event": "advanced_rift_example:rift_breach",
+        "conditions": [
+          {
+            "condition": "none_of",
+            "conditions": [
+              {
+                "condition": "block_is",
+                "blocks": [
+                  "advanced_rift_example:rift_stable",
+                  "advanced_rift_example:rift_unstable",
+                  "advanced_rift_example:rift_critical",
+                  "advanced_rift_example:rift_collapsing"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "rendering": {
+    "model": "minecraft:block/nether_portal"
+  }
+}

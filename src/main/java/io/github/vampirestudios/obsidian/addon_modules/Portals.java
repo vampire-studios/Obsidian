@@ -6,6 +6,7 @@ import io.github.vampirestudios.obsidian.api.obsidian.IAddonPack;
 import io.github.vampirestudios.obsidian.api.obsidian.world.Portal;
 import io.github.vampirestudios.obsidian.minecraft.obsidian.PortalLogic;
 import io.github.vampirestudios.obsidian.minecraft.obsidian.PortalFrame;
+import io.github.vampirestudios.obsidian.minecraft.obsidian.PortalStabilityManager;
 import io.github.vampirestudios.obsidian.registry.ContentRegistries;
 import io.github.vampirestudios.obsidian.utils.AddonFormats;
 import io.github.vampirestudios.obsidian.utils.BasicAddonInfo;
@@ -54,7 +55,24 @@ public class Portals implements AddonModule {
 				return;
 			}
 
+			if (portal.freeStanding != null) {
+				// Packs ship their own portal sounds; give them events so playSound can find them later.
+				ContentUtils.registerSoundIfNotFound(portal.freeStanding.openSound);
+				ContentUtils.registerSoundIfNotFound(portal.freeStanding.closeSound);
+				ContentUtils.registerSoundIfNotFound(portal.freeStanding.breakSound);
+				ContentUtils.registerSoundIfNotFound(portal.freeStanding.ambientSound);
+			}
+
 			PortalLogic.bind(portalBlock, portal);
+			if (portal.stability != null && portal.stability.variants != null) {
+				for (Portal.Stability.Variant variant : portal.stability.variants) {
+					if (variant == null || variant.block == null) continue;
+					Block variantBlock = BuiltInRegistries.BLOCK.getValue(variant.block);
+					if (variantBlock != null && variantBlock != Blocks.AIR) {
+						PortalLogic.bind(variantBlock, portal);
+					}
+				}
+			}
 			register(ContentRegistries.PORTALS, "portal", portalId, portal);
 
 			hookIgnition();
@@ -98,7 +116,7 @@ public class Portals implements AddonModule {
 	}
 
 	/** Fills the frame around {@code inside}, if there is a valid one. */
-	private static boolean light(Level level, BlockPos inside, Portal portal, Player player) {
+	public static boolean openAt(Level level, BlockPos inside, Portal portal) {
 		PortalFrame.Found found = PortalFrame.find(level, inside, portal);
 		if (found == null) return false;
 
@@ -107,6 +125,9 @@ public class Portals implements AddonModule {
 
 		BlockState filled = PortalLogic.fillState(portalBlock, found.axis());
 		found.interior().forEach(pos -> level.setBlock(pos, filled, Block.UPDATE_ALL));
+		if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+			PortalStabilityManager.open(serverLevel, found.interior(), found.axis(), portal);
+		}
 
 		if (portal.sound != null) {
 			var sound = BuiltInRegistries.SOUND_EVENT.getValue(portal.sound);
@@ -117,6 +138,10 @@ public class Portals implements AddonModule {
 
 		Obsidian.LOGGER.debug("Lit portal {} at {}", portal.id, inside);
 		return true;
+	}
+
+	private static boolean light(Level level, BlockPos inside, Portal portal, Player player) {
+		return openAt(level, inside, portal);
 	}
 
 	@Override

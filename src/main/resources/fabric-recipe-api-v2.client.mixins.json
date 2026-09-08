@@ -1,0 +1,19 @@
+{
+	"required": true,
+	"package": "net.fabricmc.fabric.mixin.client.recipe.v1.book",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"OverlayRecipeComponentMixin",
+		"RecipeBookComponentMixin",
+		"RecipeBookPageAccessor"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	},
+	"mixins": [
+		"ClientRecipeBookMixin"
+	]
+}

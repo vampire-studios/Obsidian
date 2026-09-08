@@ -1,0 +1,53 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Assembly Bench",
+    "item_properties": {
+      "item_group": "ember_foundry_example:main"
+    },
+    "block_properties": {
+      "hardness": 2,
+      "resistance": 6,
+      "translucent": false,
+      "mineable": "pickaxe"
+    }
+  },
+  "behaviour": {
+    "processing": {
+      "type": "CUSTOM",
+      "recipes": [
+        {
+          "id": "assemble_core",
+          "inputs": [
+            {
+              "item": "ember_foundry_example:alloy_plate",
+              "count": 2
+            },
+            {
+              "item": "ember_foundry_example:conductor_coil"
+            }
+          ],
+          "output": {
+            "item": "ember_foundry_example:machine_core",
+            "count": 1
+          },
+          "ticks": 400,
+          "experience": 1
+        }
+      ],
+      "input_slots": 2,
+      "speed": 2,
+      "keep_progress": true,
+      "gui": {
+        "title": "Assembly Bench",
+        "colors": {
+          "panel": "#2A2536",
+          "progress_fill": "#D1AEFF"
+        }
+      }
+    }
+  },
+  "rendering": {
+    "model": "minecraft:block/chiseled_deepslate"
+  }
+}

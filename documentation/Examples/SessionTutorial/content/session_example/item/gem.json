@@ -1,0 +1,11 @@
+{
+  "information": {
+    "name": "Session Gem",
+    "item_properties": {
+      "max_stack_size": 16
+    }
+  },
+  "rendering": {
+    "item_model": "minecraft:item/amethyst_shard"
+  }
+}

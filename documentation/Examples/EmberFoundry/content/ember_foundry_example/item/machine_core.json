@@ -1,0 +1,14 @@
+{
+  "information": {
+    "name": "Machine Core",
+    "item_properties": {
+      "item_group": "ember_foundry_example:main"
+    }
+  },
+  "rendering": {
+    "item_model": "minecraft:item/magma_cream"
+  },
+  "lore": [
+    "Display at the Commissioning Plinth to claim the Foundry Seal."
+  ]
+}

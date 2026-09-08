@@ -1,0 +1,18 @@
+{
+  "block_type": "block",
+  "information": {
+    "name": "Captain Muster Marker",
+    "item_properties": {
+      "item_group": "watchtower_example:main"
+    },
+    "block_properties": {
+      "hardness": 2,
+      "resistance": 6,
+      "translucent": false,
+      "mineable": "pickaxe"
+    }
+  },
+  "rendering": {
+    "model": "minecraft:block/chiseled_stone_bricks"
+  }
+}

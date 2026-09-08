@@ -1,0 +1,14 @@
+{
+  "information": {
+    "name": "Service Token",
+    "item_properties": {
+      "item_group": "watchtower_example:main"
+    }
+  },
+  "rendering": {
+    "item_model": "minecraft:item/gold_nugget"
+  },
+  "lore": [
+    "Trade four tokens for a Supply Bundle at the Quartermaster."
+  ]
+}

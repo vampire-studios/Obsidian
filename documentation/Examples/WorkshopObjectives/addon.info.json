@@ -1,0 +1,12 @@
+{
+  "version": 5,
+  "format": "JSON",
+  "addon": {
+    "id": "workshop_objectives",
+    "name": "Workshop Objectives",
+    "version": "1.0.0",
+    "description": "Ritual feedback, hopper automation and four cooperative event objectives.",
+    "authors": ["Obsidian Examples"],
+    "format": "obsidian"
+  }
+}

@@ -14,9 +14,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -47,6 +50,8 @@ public final class PortalTravel {
 
 		// Standing in the target dimension means this portal is the way back.
 		boolean returning = here.equals(outbound);
+		// A one-way portal is scenery once you are through it: it carries nobody home.
+		if (returning && portal.oneWay) return null;
 		ResourceKey<Level> targetKey = returning ? inbound : outbound;
 
 		ServerLevel target = from.getServer().getLevel(targetKey);
@@ -77,6 +82,16 @@ public final class PortalTravel {
      * freshly built one when there is none.
      */
 	private static BlockPos findOrBuild(ServerLevel target, BlockPos mapped, Portal portal) {
+		// One-way: there is no way back, so nothing is built to come back through.
+		if (portal.oneWay) return groundAt(target, mapped).above();
+
+		Portal.FreeStanding form = portal.freeStanding;
+		if (form != null) {
+			// A portal declared as free-standing links back with another one, needing no ground or frame.
+			if (!form.linkBack) return groundAt(target, mapped).above();
+			return findOrPlace(target, mapped, portal, form);
+		}
+
 		Block portalBlock = BuiltInRegistries.BLOCK.getValue(portal.block);
 
 		BlockPos existing = findNearby(target, mapped, portalBlock);
@@ -85,6 +100,19 @@ public final class PortalTravel {
 		BlockPos ground = groundAt(target, mapped);
 		build(target, ground, portal, portalBlock);
 		return ground.above();
+	}
+
+	/** The free-standing equivalent of {@link #build}: an existing portal nearby, or a new one placed. */
+	private static BlockPos findOrPlace(ServerLevel target, BlockPos mapped, Portal portal, Portal.FreeStanding form) {
+		AABB search = new AABB(mapped).inflate(VERTICAL_SEARCH);
+		for (PortalEntity existing : target.getEntitiesOfClass(PortalEntity.class, search,
+				entity -> entity.portal() == portal)) {
+			return existing.blockPosition();
+		}
+
+		BlockPos landing = groundAt(target, mapped).above();
+		PortalEntity.place(target, landing.getX() + 0.5, landing.getY(), landing.getZ() + 0.5, 0.0F, portal);
+		return landing;
 	}
 
 	/** Looks for a portal block of this kind in a small column around the mapped position. */
@@ -133,10 +161,14 @@ public final class PortalTravel {
 			level.setBlockAndUpdate(ground.offset(width, dy, 0), frameState);
 		}
 
+		List<BlockPos> interior = new ArrayList<>(width * height);
 		for (int dx = 0; dx < width; dx++) {
 			for (int dy = 1; dy <= height; dy++) {
-				level.setBlockAndUpdate(ground.offset(dx, dy, 0), portalState);
+				BlockPos cell = ground.offset(dx, dy, 0);
+				level.setBlockAndUpdate(cell, portalState);
+				interior.add(cell);
 			}
 		}
+		PortalStabilityManager.open(level, interior, Direction.Axis.X, portal);
 	}
 }

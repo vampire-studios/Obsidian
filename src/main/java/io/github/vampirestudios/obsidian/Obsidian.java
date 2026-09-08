@@ -25,9 +25,13 @@ import io.github.vampirestudios.obsidian.minecraft.obsidian.ProjectileEntityImpl
 import io.github.vampirestudios.obsidian.minecraft.obsidian.ItemImpl;
 import io.github.vampirestudios.obsidian.minecraft.obsidian.SeatEntity;
 import io.github.vampirestudios.obsidian.minecraft.obsidian.WorldEventManager;
+import io.github.vampirestudios.obsidian.minecraft.obsidian.PortalEntity;
+import io.github.vampirestudios.obsidian.minecraft.obsidian.PortalStabilityManager;
 import io.github.vampirestudios.obsidian.minecraft.obsidian.ThrownKnifeEntity;
+import io.github.vampirestudios.obsidian.network.ProcessingGuiPayload;
 import io.github.vampirestudios.obsidian.registry.*;
 import io.github.vampirestudios.obsidian.data.AddonBlockLoot;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import io.github.vampirestudios.obsidian.data.AddonBlockTags;
 import io.github.vampirestudios.obsidian.villager.AddonJobSites;
 import net.fabricmc.api.EnvType;
@@ -81,6 +85,15 @@ public class Obsidian implements ModInitializer {
 					.passengerAttachments(0.0F)
 					.clientTrackingRange(10)
 					.build(ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, Const.id("seat"))));
+	/** A portal with no frame. Sized from its definition when it is placed, so the type's size is a stub. */
+	public static final EntityType<PortalEntity> PORTAL = Registry.register(
+			BuiltInRegistries.ENTITY_TYPE, Const.id("portal"),
+			EntityType.Builder.of(PortalEntity::new, MobCategory.MISC)
+					.noSummon()
+					.noLootTable()
+					.sized(1.0F, 2.0F)
+					.clientTrackingRange(64)
+					.build(ResourceKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, Const.id("portal"))));
 	public static final EntityType<ThrownKnifeEntity> THROWN_KNIFE = Registry.register(
 			BuiltInRegistries.ENTITY_TYPE, Const.id("thrown_knife"),
 			EntityType.Builder.of(ThrownKnifeEntity::new, MobCategory.MISC)
@@ -159,8 +172,13 @@ public class Obsidian implements ModInitializer {
 		ServerLifecycleEvents.SERVER_STARTING.register(server -> SERVER = server);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> SERVER = null);
 		ServerTickEvents.START_SERVER_TICK.register(server -> AnimationManager.getInstance().onTick());
-		ServerTickEvents.END_SERVER_TICK.register(server -> WorldEventManager.tick());
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			WorldEventManager.tick(server);
+			PortalStabilityManager.tick(server);
+		});
+		WorldEventManager.registerInteractions();
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> WorldEventManager.clear());
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> PortalStabilityManager.clear());
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) ->
 				WorldEventManager.onDeath(entity, source.getEntity()));
 
@@ -175,6 +193,8 @@ public class Obsidian implements ModInitializer {
 		io.github.vampirestudios.obsidian.api.obsidian.palette.PaletteApplication.register();
 		new BaseGson();
 		OMenus.init();
+		// Registered on both sides: the client has to know the type to decode it.
+		PayloadTypeRegistry.clientboundPlay().register(ProcessingGuiPayload.TYPE, ProcessingGuiPayload.CODEC);
 
 		SkillManager manager = SkillManager.getInstance();
 		CrucibleEvents.bootstrap(manager);
@@ -246,7 +266,6 @@ public class Obsidian implements ModInitializer {
 
 		ObsidianAddonLoader.loadDefaultObsidianAddons();
 		ObsidianAddonLoader.loadObsidianAddons();
-		ObsidianAddonLoader.loadServerObsidianAddons();
 
 		registerInRegistry(Registries.ADDON_MODULE_REGISTRY, "bedrock_blocks", new io.github.vampirestudios.obsidian.addon_modules.bedrock.Blocks());
 
