@@ -7,8 +7,11 @@ import io.github.vampirestudios.obsidian.registry.components.PaletteComponent;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import io.github.vampirestudios.obsidian.utils.CommandPermissions;
 import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
@@ -30,16 +33,16 @@ public final class PaletteCommand {
 	public static void register() {
 		CommandRegistrationCallback.EVENT.register((dispatcher, _, _) -> dispatcher.register(
 				Commands.literal("obsidian").then(Commands.literal("palette")
-						.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+						.requires(Commands.hasPermission(CommandPermissions.GAMEMASTERS))
 						.then(Commands.literal("set")
 								.then(Commands.argument("palette", IdentifierArgument.id())
-										.suggests((context, builder) -> SharedSuggestionProvider.suggestResource(
-												ContentRegistries.PALETTES.keySet(), builder))
+										.suggests(SuggestionProviders.serverOnly((_, _, builder) -> SuggestionContext.suggestResource(
+												ContentRegistries.PALETTES.keySet(), builder)))
 										.executes(context -> set(context.getSource(),
 												IdentifierArgument.getId(context, "palette")))))
 						.then(Commands.literal("channel")
-								.then(Commands.argument("channel", StringArgumentType.word())
-										.then(Commands.argument("color", StringArgumentType.string())
+								.then(Commands.argument("channel", StringArgument.word())
+										.then(Commands.argument("color", StringArgument.string())
 												.executes(context -> override(context.getSource(),
 														StringArgumentType.getString(context, "channel"),
 														StringArgumentType.getString(context, "color"))))))

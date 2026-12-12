@@ -1,0 +1,20 @@
+{
+  "information": { "name": "Example Styled Display Case" },
+  "behaviour": {
+    "container": {
+      "size": 9,
+      "gui": {
+        "preset": "processing_example:vault",
+        "title": "<gold>Display Case",
+        "size": { "width": 176, "height": 184 },
+        "inventory": { "x": 8, "y": 102 },
+        "slots": [
+          { "x": 62, "y": 17 }, { "x": 80, "y": 17 }, { "x": 98, "y": 17 },
+          { "x": 62, "y": 35 }, { "x": 80, "y": 35 }, { "x": 98, "y": 35 },
+          { "x": 62, "y": 53 }, { "x": 80, "y": 53 }, { "x": 98, "y": 53 }
+        ]
+      }
+    }
+  },
+  "rendering": { "model": "minecraft:block/bookshelf" }
+}

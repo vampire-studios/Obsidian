@@ -21,11 +21,16 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Map;
+
 public class FacingBlockImpl extends DirectionalBlock implements PoweredBlock {
 
 	public io.github.vampirestudios.obsidian.api.obsidian.block.Block block;
 
 	private final BlockVariants variants;
+	private final Map<BlockState, VoxelShape> outlineShapes;
+	private final Map<BlockState, VoxelShape> collisionShapes;
+	private final Map<BlockState, VoxelShape> occlusionShapes;
 
 	@Override
 	public io.github.vampirestudios.obsidian.api.obsidian.block.Block declaration() {
@@ -33,10 +38,16 @@ public class FacingBlockImpl extends DirectionalBlock implements PoweredBlock {
 	}
 
 	public FacingBlockImpl(io.github.vampirestudios.obsidian.api.obsidian.block.Block block, Properties settings) {
-		super(BlockVariants.prepare(block, settings));
+		super(PoweredBlock.prepare(block, BlockVariants.prepare(block, settings)));
+		PoweredBlock.finish();
 		this.block = block;
 		this.variants = BlockVariants.consume();
-		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.UP));
+		BlockState defaultState = this.stateDefinition.any().setValue(FACING, Direction.UP);
+		if (defaultState.hasProperty(POWERED)) defaultState = defaultState.setValue(POWERED, false);
+		this.registerDefaultState(defaultState);
+		this.outlineShapes = BlockShapeUtils.cacheShapes(this.stateDefinition, s -> computeShape(s, true, Shapes.block()));
+		this.collisionShapes = BlockShapeUtils.cacheShapes(this.stateDefinition, s -> computeShape(s, false, Shapes.block()));
+		this.occlusionShapes = BlockShapeUtils.cacheShapes(this.stateDefinition, s -> computeShape(s, true, BlockShapeUtils.occlusionFallback(block)));
 	}
 
 	@Override
@@ -60,7 +71,7 @@ public class FacingBlockImpl extends DirectionalBlock implements PoweredBlock {
 	}
 
 	public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-		BlockState state = this.defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
+		BlockState state = this.defaultBlockState().setValue(FACING, ctx.getNearestLookingDirection().getOpposite());
 		return variants.onPlacement(state, ctx, state.getValue(FACING));
 	}
 
@@ -72,20 +83,17 @@ public class FacingBlockImpl extends DirectionalBlock implements PoweredBlock {
 
 	@Override
 	public VoxelShape getCollisionShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
-		VoxelShape resolved = shapeOf(state, false);
-		return resolved != null ? resolved : Shapes.block();
+		return collisionShapes.getOrDefault(state, Shapes.block());
 	}
 
 	@Override
 	public @NotNull VoxelShape getShape(@NotNull BlockState state, @NotNull BlockGetter world, @NotNull BlockPos pos, @NotNull CollisionContext context) {
-		VoxelShape resolved = shapeOf(state, true);
-		return resolved != null ? resolved : Shapes.block();
+		return outlineShapes.getOrDefault(state, Shapes.block());
 	}
 
 	@Override
 	protected VoxelShape getOcclusionShape(BlockState state) {
-		VoxelShape resolved = shapeOf(state, true);
-		return resolved != null ? resolved : BlockShapeUtils.occlusionFallback(block);
+		return occlusionShapes.getOrDefault(state, BlockShapeUtils.occlusionFallback(block));
 	}
 
 	@Override
@@ -145,13 +153,14 @@ public class FacingBlockImpl extends DirectionalBlock implements PoweredBlock {
 	}
 
 	/** The variant's shape when this state has one, otherwise the block-wide shape. */
-	private VoxelShape shapeOf(BlockState state, boolean outline) {
+	private VoxelShape computeShape(BlockState state, boolean outline, VoxelShape fallback) {
 		Direction facing = state.getValue(FACING);
 
 		VoxelShape variantShape = variants.shape(state, outline, facing);
 		if (variantShape != null) return variantShape;
 
-		return BlockShapeUtils.resolve(outline ? block.information.outlineShape : block.information.collisionShape,
+		VoxelShape resolved = BlockShapeUtils.resolve(outline ? block.information.outlineShape : block.information.collisionShape,
 				block.information.shape, block.information.shapes, facing);
+		return resolved != null ? resolved : fallback;
 	}
 }

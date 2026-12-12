@@ -1,12 +1,15 @@
 package io.github.vampirestudios.obsidian.api.obsidian;
 
+import io.github.vampirestudios.obsidian.Obsidian;
+import io.github.vampirestudios.obsidian.addon_modules.ContentUtils;
 import io.github.vampirestudios.obsidian.api.MapColors;
 import io.github.vampirestudios.obsidian.api.VanillaSoundEvents;
 import io.github.vampirestudios.obsidian.api.obsidian.block.CustomSoundGroup;
 import io.github.vampirestudios.obsidian.registry.ContentRegistries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
@@ -14,6 +17,7 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
 import java.util.Locale;
+import java.util.Map;
 
 public class BlockSettings {
 	@com.google.gson.annotations.SerializedName("parent")
@@ -129,45 +133,52 @@ public class BlockSettings {
 		};
 	}
 
-	public SoundType getBlockSoundGroup() {
+	public ResourceKey<BlockSoundSet> getBlockSoundGroup() {
 		switch (soundGroup) {
-			case Identifier Identifier -> {
-				if (!Identifier.getNamespace().equals("minecraft")) {
-					CustomSoundGroup customSoundGroup = ContentRegistries.BLOCK_SOUND_GROUPS.getValue(Identifier);
-					assert customSoundGroup != null;
-					return createSoundType(customSoundGroup);
-				} else {
-					return VanillaSoundEvents.get(Identifier);
-				}
+			case Identifier id -> {
+				return soundSetFor(id);
 			}
 			case String s -> {
-				Identifier location = Identifier.tryParse(s);
-				assert location != null;
-				if (!location.getNamespace().equals("minecraft")) {
-					CustomSoundGroup customSoundGroup = ContentRegistries.BLOCK_SOUND_GROUPS.getValue(location);
-					assert customSoundGroup != null;
-					return createSoundType(customSoundGroup);
-				} else {
-					return VanillaSoundEvents.get(location);
+				Identifier id = Identifier.tryParse(s);
+				if (id == null) {
+					Obsidian.LOGGER.warn("[Obsidian] \"{}\" is not a valid sound group id; using minecraft:stone.", s);
+					return BlockSoundSets.STONE;
 				}
+				return soundSetFor(id);
 			}
 			case CustomSoundGroup customSoundGroup -> {
-				return createSoundType(customSoundGroup);
+				return ContentUtils.inlineSoundSet(customSoundGroup);
 			}
-			case null, default -> {
-				System.out.println(soundGroup.toString());
-				return SoundType.STONE;
+			case Map<?, ?> map -> {
+				CustomSoundGroup group = new CustomSoundGroup();
+				group.break_sound = soundId(map.get("break_sound"));
+				group.step_sound = soundId(map.get("step_sound"));
+				group.place_sound = soundId(map.get("place_sound"));
+				group.hit_sound = soundId(map.get("hit_sound"));
+				group.fall_sound = soundId(map.get("fall_sound"));
+				return ContentUtils.inlineSoundSet(group);
+			}
+			case null -> {
+				return BlockSoundSets.STONE;
+			}
+			default -> {
+				Obsidian.LOGGER.warn("[Obsidian] Can't read sound group {}; using minecraft:stone.", soundGroup);
+				return BlockSoundSets.STONE;
 			}
 		}
 	}
 
-	private SoundType createSoundType(CustomSoundGroup customSoundGroup) {
-		SoundEvent breakSound = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getValue(customSoundGroup.break_sound);
-		SoundEvent stepSound = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getValue(customSoundGroup.step_sound);
-		SoundEvent placeSound = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getValue(customSoundGroup.place_sound);
-		SoundEvent hitSound = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getValue(customSoundGroup.hit_sound);
-		SoundEvent fallSound = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getValue(customSoundGroup.fall_sound);
-		return new SoundType(1.0F, 1.0F, breakSound, stepSound, placeSound, hitSound, fallSound);
+	private static ResourceKey<BlockSoundSet> soundSetFor(Identifier id) {
+		return VanillaSoundEvents.isEmpty(id) ? null : VanillaSoundEvents.get(id);
+	}
+
+	private static Identifier soundId(Object value) {
+		return value == null ? null : Identifier.tryParse(value.toString());
+	}
+
+	public BlockBehaviour.Properties applySound(BlockBehaviour.Properties props) {
+		ResourceKey<BlockSoundSet> sounds = getBlockSoundGroup();
+		return sounds == null ? props.noSound() : props.sound(sounds);
 	}
 
 	/**
@@ -196,7 +207,6 @@ public class BlockSettings {
 				.explosionResistance(resistance)
 				.mapColor(getMapColor())
 				.pushReaction(getPushReaction())
-				.sound(getBlockSoundGroup())
 				.friction(slipperiness)
 				.emissiveRendering(state -> is_emissive)
 				// A powered block lights differently when the pack asked it to — which is the whole point of
@@ -208,6 +218,7 @@ public class BlockSettings {
 						: luminance)
 				.speedFactor(velocity_modifier)
 				.jumpFactor(jump_velocity_modifier);
+		applySound(props);
 
 		if (translucent) props.noOcclusion();
 		if (randomTicks) props.randomTicks();

@@ -1,19 +1,17 @@
-classTweaker v1 official
+classTweaker v2 official
+extend-enum net/minecraft/world/inventory/RecipeBookType OBSIDIAN_PROCESSING
 accessible method net/minecraft/network/chat/TextColor <init> (I)V
 
 accessible method net/minecraft/client/model/geom/ModelLayers register (Ljava/lang/String;)Lnet/minecraft/client/model/geom/ModelLayerLocation;
 
-accessible class net/minecraft/world/level/levelgen/VerticalAnchor$Absolute
-accessible class net/minecraft/world/level/levelgen/VerticalAnchor$AboveBottom
-accessible class net/minecraft/world/level/levelgen/VerticalAnchor$BelowTop
-accessible method net/minecraft/world/level/levelgen/VerticalAnchor$Absolute <init> (I)V
-accessible method net/minecraft/world/level/levelgen/VerticalAnchor$AboveBottom <init> (I)V
-accessible method net/minecraft/world/level/levelgen/VerticalAnchor$BelowTop <init> (I)V
+#accessible class net/minecraft/world/level/levelgen/VerticalAnchor$Absolute
+#accessible class net/minecraft/world/level/levelgen/VerticalAnchor$AboveBottom
+#accessible class net/minecraft/world/level/levelgen/VerticalAnchor$BelowTop
+#accessible method net/minecraft/world/level/levelgen/VerticalAnchor$Absolute <init> (I)V
+#accessible method net/minecraft/world/level/levelgen/VerticalAnchor$AboveBottom <init> (I)V
+#accessible method net/minecraft/world/level/levelgen/VerticalAnchor$BelowTop <init> (I)V
 
 accessible class net/minecraft/client/resources/model/cuboid/CuboidModelElement$Deserializer
-
-accessible method net/minecraft/world/level/block/state/properties/WoodType register (Lnet/minecraft/world/level/block/state/properties/WoodType;)Lnet/minecraft/world/level/block/state/properties/WoodType;
-accessible method net/minecraft/world/level/block/state/properties/BlockSetType register (Lnet/minecraft/world/level/block/state/properties/BlockSetType;)Lnet/minecraft/world/level/block/state/properties/BlockSetType;
 
 accessible method net/minecraft/core/Holder$Reference bindValue (Ljava/lang/Object;)V
 
@@ -35,9 +33,6 @@ accessible method net/minecraft/world/entity/Display$ItemDisplay setItemStack (L
 accessible method net/minecraft/world/entity/Display$ItemDisplay setItemTransform (Lnet/minecraft/world/item/ItemDisplayContext;)V
 
 accessible method net/minecraft/world/inventory/ChestMenu <init> (Lnet/minecraft/world/inventory/MenuType;ILnet/minecraft/world/entity/player/Inventory;I)V
-# Palette system: lets Obsidian register the "obsidian:palette" item tint source type
-accessible field net/minecraft/client/color/item/ItemTintSources ID_MAPPER Lnet/minecraft/util/ExtraCodecs$LateBoundIdMapper;
-
 # Cauldron types: lets Obsidian add its own item interactions to the vanilla cauldron dispatchers
 accessible method net/minecraft/core/cauldron/CauldronInteraction$Dispatcher put (Lnet/minecraft/world/item/Item;Lnet/minecraft/core/cauldron/CauldronInteraction;)V
 accessible method net/minecraft/core/cauldron/CauldronInteraction$Dispatcher put (Lnet/minecraft/tags/TagKey;Lnet/minecraft/core/cauldron/CauldronInteraction;)V
@@ -46,3 +41,9 @@ accessible class net/minecraft/client/gui/screens/recipebook/OverlayRecipeCompon
 
 transitive-inject-interface net/minecraft/client/gui/screens/recipebook/OverlayRecipeComponent net/fabricmc/fabric/api/client/recipe/v1/book/FabricOverlayRecipeComponent
 transitive-inject-interface net/minecraft/client/gui/screens/recipebook/RecipeBookComponent net/fabricmc/fabric/api/client/recipe/v1/book/FabricRecipeBookComponent
+
+accessible method net/minecraft/client/gui/screens/recipebook/GhostSlots setResult (Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/util/context/ContextMap;Lnet/minecraft/world/item/crafting/display/SlotDisplay;)V
+accessible method net/minecraft/client/gui/screens/recipebook/GhostSlots setInput (Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/util/context/ContextMap;Lnet/minecraft/world/item/crafting/display/SlotDisplay;)V
+
+mutable field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen imageWidth I
+mutable field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen imageHeight I

@@ -1,21 +1,22 @@
 {
-  "block_type": "block",
-  "information": { "name": "Example Mixer" },
+  "information": {
+    "name": "Example Mixer"
+  },
   "behaviour": {
     "processing": {
-      "type": "MIXER",
+      "type": "processor",
+      "input_slots": 2,
       "recipes": [
         {
           "id": "sand_and_gravel_to_concrete",
-          "inputs": [
-            { "item": "minecraft:sand" },
-            { "item": "minecraft:gravel" }
-          ],
-          "output": { "item": "minecraft:clay_ball", "count": 4 },
+          "inputs": ["minecraft:sand", "minecraft:gravel"],
+          "result": { "id": "minecraft:clay_ball", "count": 4 },
           "ticks": 200
         }
       ]
     }
   },
-  "rendering": { "model": "minecraft:block/stonecutter" }
+  "rendering": {
+    "block_model": "minecraft:block/stonecutter"
+  }
 }

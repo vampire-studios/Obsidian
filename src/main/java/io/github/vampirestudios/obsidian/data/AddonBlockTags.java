@@ -62,18 +62,78 @@ public final class AddonBlockTags {
 		});
 	}
 
-	/** Adds one declaration's block, and each of its companions, to the tags their settings ask for. */
+	/** Adds one declaration's block, and each of its companions, to the tags their settings and types ask for. */
 	private static void collect(Block block, Map<Identifier, Set<Identifier>> tags) {
 		if (block.information == null || block.information.id == null) return;
 
 		add(block.information.id, block.information.getBlockSettings(), tags);
+		addFunctionalTagsForBlock(block, tags);
 
 		for (CompanionBlocks.Declared variant : CompanionBlocks.declared(block)) {
 			// A companion that declared settings of its own is mined the way those say; the rest follow
 			// the block they came from, which is how they were registered in the first place.
 			BlockSettings settings = variant.options().getBlockSettings();
 			add(variant.id(), settings != null ? settings : block.information.getBlockSettings(), tags);
+			addFunctionalTagsForCompanion(variant, tags);
 		}
+	}
+
+	private static void addFunctionalTagsForBlock(Block block, Map<Identifier, Set<Identifier>> tags) {
+		Identifier blockId = block.information.id;
+		if (!BuiltInRegistries.BLOCK.containsKey(blockId)) return;
+
+		Block.BlockType type;
+		try {
+			type = block.getBlockType();
+		} catch (IllegalArgumentException e) {
+			return;
+		}
+		if (type == null) return;
+
+		String tagPath = switch (type) {
+			case LADDER, CLIMBABLE -> "climbable";
+			case STAIRS -> "stairs";
+			case SLAB -> "slabs";
+			case WALL -> "walls";
+			case FENCE -> "fences";
+			case FENCE_GATE -> "fence_gates";
+			case DOOR -> "doors";
+			case TRAPDOOR -> "trapdoors";
+			case BUTTON -> "buttons";
+			case PRESSURE_PLATE -> "pressure_plates";
+			case LEAVES, HANGING_DOUBLE_LEAVES -> "leaves";
+			case LOG, STEM -> "logs";
+			case SAPLING -> "saplings";
+			case BEEHIVE -> "beehives";
+			case CAMPFIRE -> "campfires";
+			case CANDLE -> "candles";
+			case BED -> "beds";
+			case CROP -> "crops";
+			default -> null;
+		};
+		if (tagPath != null) {
+			tags.computeIfAbsent(blockTag(tagPath), _ -> new LinkedHashSet<>()).add(blockId);
+		}
+	}
+
+	private static void addFunctionalTagsForCompanion(CompanionBlocks.Declared variant, Map<Identifier, Set<Identifier>> tags) {
+		if (!BuiltInRegistries.BLOCK.containsKey(variant.id())) return;
+		String tagPath = switch (variant.type()) {
+			case SLAB -> "slabs";
+			case STAIRS -> "stairs";
+			case WALL -> "walls";
+			case FENCE -> "fences";
+			case FENCE_GATE -> "fence_gates";
+			case BUTTON -> "buttons";
+			case PRESSURE_PLATE -> "pressure_plates";
+			case DOOR -> "doors";
+			case TRAPDOOR -> "trapdoors";
+		};
+		tags.computeIfAbsent(blockTag(tagPath), _ -> new LinkedHashSet<>()).add(variant.id());
+	}
+
+	private static Identifier blockTag(String path) {
+		return Identifier.withDefaultNamespace("block/" + path);
 	}
 
 	private static void add(Identifier blockId, BlockSettings settings, Map<Identifier, Set<Identifier>> tags) {

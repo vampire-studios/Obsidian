@@ -65,6 +65,9 @@ public class Entity {
 		public String property;
 		public com.google.gson.JsonElement equals;
 		public List<com.google.gson.JsonElement> in = new ArrayList<>();
+		/** Inclusive bounds for a numeric property. Either may be left out. */
+		public Double min;
+		public Double max;
 		public String predicate;
 		public List<String> apply = new ArrayList<>();
 	}

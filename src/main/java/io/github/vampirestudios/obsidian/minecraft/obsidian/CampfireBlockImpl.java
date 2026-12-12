@@ -2,13 +2,21 @@ package io.github.vampirestudios.obsidian.minecraft.obsidian;
 
 import io.github.vampirestudios.obsidian.api.obsidian.block.Block;
 import net.minecraft.world.level.block.CampfireBlock;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.material.MapColor;
+import org.jspecify.annotations.Nullable;
 
 public class CampfireBlockImpl extends CampfireBlock {
-	public CampfireBlockImpl(Block.CampfireProperties campfireProperties, BlockBehaviour.Properties properties) {
-		super(campfireProperties.emits_particles, campfireProperties.fire_damage, properties.mapColor(MapColor.COLOR_BROWN).strength(2.0F).sound(SoundType.WOOD)
-				.lightLevel((value) -> campfireProperties.luminance).randomTicks());
+	public CampfireBlockImpl(Block.@Nullable CampfireProperties campfireProperties, BlockBehaviour.Properties properties) {
+		super(
+				campfireProperties == null || campfireProperties.emits_particles,
+				campfireProperties != null ? campfireProperties.fire_damage : 1,
+				applyCampfireLight(campfireProperties, properties)
+		);
+	}
+
+	private static BlockBehaviour.Properties applyCampfireLight(Block.@Nullable CampfireProperties campfireProperties,
+	                                                            BlockBehaviour.Properties properties) {
+		int litLuminance = campfireProperties != null && campfireProperties.luminance > 0 ? campfireProperties.luminance : 15;
+		return properties.lightLevel(state -> state.getValue(CampfireBlock.LIT) ? litLuminance : 0);
 	}
 }

@@ -39,6 +39,9 @@ import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(LavaFluid.class)
 public abstract class LavaFluidMixin extends FlowingFluid implements QuiltFlowableFluidExtensions {
+	protected LavaFluidMixin(Properties properties) {
+		super(properties);
+	}
 
 	@Override
 	public float getDefaultTemperature(Level world, BlockPos blockPos) {

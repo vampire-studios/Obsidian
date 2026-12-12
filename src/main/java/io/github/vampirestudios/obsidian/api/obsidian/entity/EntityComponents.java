@@ -7,6 +7,7 @@ public class EntityComponents {
 	public String entity_category;
 
 	public MobCategory getCategory() {
+		if (entity_category == null) return MobCategory.CREATURE;
 		return switch (entity_category) {
 			case "monster" -> MobCategory.MONSTER;
 			case "creature" -> MobCategory.CREATURE;

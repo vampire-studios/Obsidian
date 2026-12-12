@@ -23,4 +23,7 @@ import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(WaterFluid.class)
 public abstract class WaterFluidMixin extends FlowingFluid implements QuiltFlowableFluidExtensions {
+	protected WaterFluidMixin(Properties properties) {
+		super(properties);
+	}
 }

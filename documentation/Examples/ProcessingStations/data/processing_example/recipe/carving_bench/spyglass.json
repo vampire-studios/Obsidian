@@ -1,0 +1,7 @@
+{
+  "type": "obsidian:processing",
+  "station": "processing_example:carving_bench",
+  "input": { "id": "minecraft:copper_ingot", "count": 2 },
+  "result": "minecraft:spyglass",
+  "experience": 0.5
+}

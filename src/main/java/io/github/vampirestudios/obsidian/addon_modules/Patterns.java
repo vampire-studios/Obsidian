@@ -5,16 +5,21 @@ import io.github.vampirestudios.obsidian.api.InteractionContext;
 import io.github.vampirestudios.obsidian.api.obsidian.AddonModule;
 import io.github.vampirestudios.obsidian.api.obsidian.IAddonPack;
 import io.github.vampirestudios.obsidian.api.obsidian.world.Pattern;
-import io.github.vampirestudios.obsidian.minecraft.obsidian.PatternMatcher;
 import io.github.vampirestudios.obsidian.minecraft.obsidian.DisplayBlockEntity;
+import io.github.vampirestudios.obsidian.minecraft.obsidian.PatternMatcher;
+import io.github.vampirestudios.obsidian.minecraft.obsidian.WorldEventManager;
 import io.github.vampirestudios.obsidian.registry.ContentRegistries;
 import io.github.vampirestudios.obsidian.utils.AddonFormats;
 import io.github.vampirestudios.obsidian.utils.BasicAddonInfo;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -23,17 +28,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.world.InteractionHand;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.Map;
-import java.util.List;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import static io.github.vampirestudios.obsidian.configPack.ObsidianAddonLoader.failedRegistering;
 import static io.github.vampirestudios.obsidian.configPack.ObsidianAddonLoader.register;
@@ -153,8 +153,7 @@ public class Patterns implements AddonModule {
 
 		runEvents(pattern, "on_activate", ctx);
 		if (level instanceof ServerLevel server) {
-			io.github.vampirestudios.obsidian.minecraft.obsidian.WorldEventManager.onPattern(
-					server, ctx.pos(), pattern.id, player);
+			WorldEventManager.onPattern(server, ctx.pos(), pattern.id, player);
 		}
 		return true;
 	}
@@ -163,22 +162,22 @@ public class Patterns implements AddonModule {
 	                             PatternMatcher.Preview preview, boolean inspecting) {
 		Component name = pattern.name == null ? Component.literal(pattern.id.getPath().replace('_', ' '))
 				: pattern.name.getName();
-		player.displayClientMessage(Component.translatable("message.obsidian.ritual.title", name), false);
+		player.sendOverlayMessage(Component.translatable("message.obsidian.ritual.title", name));
 		int shown = 0;
 		for (var problem : preview.problems()) {
 			if (shown++ >= 6) break;
-			player.displayClientMessage(Component.translatable("message.obsidian.ritual.block",
-					describe(problem.expected(), false), problem.position().toShortString()), false);
+			player.sendOverlayMessage(Component.translatable("message.obsidian.ritual.block",
+					describe(problem.expected(), false), problem.position().toShortString()));
 			mark(level, pattern, problem.position());
 		}
-		if (preview.problems().size() > 6) player.displayClientMessage(Component.translatable(
-				"message.obsidian.ritual.more", preview.problems().size() - 6), false);
+		if (preview.problems().size() > 6) player.sendOverlayMessage(Component.translatable(
+				"message.obsidian.ritual.more", preview.problems().size() - 6));
 		if (!preview.problems().isEmpty()) return;
 		boolean ready = true;
 		if (!matchesActivator(pattern, held)) {
-			player.displayClientMessage(Component.translatable("message.obsidian.ritual.activator",
+			player.sendOverlayMessage(Component.translatable("message.obsidian.ritual.activator",
 					pattern.activator == null ? Component.translatable("message.obsidian.ritual.empty_hand")
-							: describe(pattern.activator.toString(), true)), false);
+							: describe(pattern.activator.toString(), true)));
 			ready = false;
 		}
 		for (var offering : pattern.offerings) {
@@ -186,18 +185,18 @@ public class Patterns implements AddonModule {
 				if (!(level.getBlockEntity(at) instanceof DisplayBlockEntity display)
 						|| offering.slot >= display.getContainerSize() || !display.canOpen(player)
 						|| !offering.matches(display.getItem(offering.slot))) {
-					player.displayClientMessage(Component.translatable("message.obsidian.ritual.offering",
+					player.sendOverlayMessage(Component.translatable("message.obsidian.ritual.offering",
 							describe(offering.item != null ? offering.item.toString() : "#" + offering.tag, true),
-							offering.slot + 1, at.toShortString()), false);
+							offering.slot + 1, at.toShortString()));
 					mark(level, pattern, at);
 					ready = false;
 				}
 			}
 		}
 		List<Component> paymentProblems = paymentProblems(player, pattern);
-		paymentProblems.forEach(problem -> player.displayClientMessage(problem, false));
+		paymentProblems.forEach(player::sendOverlayMessage);
 		if (!paymentProblems.isEmpty()) ready = false;
-		if (ready && inspecting) player.displayClientMessage(Component.translatable("message.obsidian.ritual.ready"), false);
+		if (ready && inspecting) player.sendOverlayMessage(Component.translatable("message.obsidian.ritual.ready"));
 	}
 
 	private static Component describe(String id, boolean item) {

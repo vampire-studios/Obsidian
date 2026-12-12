@@ -1,11 +1,10 @@
 package io.github.vampirestudios.obsidian.minecraft.obsidian;
 
-import io.github.vampirestudios.obsidian.utils.ColorUtil;
-import io.github.vampirestudios.obsidian.utils.MathHelper;
 import io.github.vampirestudios.obsidian.utils.Utils;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -34,7 +33,13 @@ public class DyeableBlockEntity extends BlockEntity {
 
 	@Override
 	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
 		output.putInt("color", this.getDyeColor());
+	}
+
+	@Override
+	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
+		return saveWithoutMetadata(registries);
 	}
 
 	@Nullable
@@ -61,18 +66,6 @@ public class DyeableBlockEntity extends BlockEntity {
 					net.minecraft.world.level.block.Block.UPDATE_CLIENTS
 			);
 		}
-	}
-
-	public int getNewDyeColor(int color1In, int color2In) {
-		float t = Minecraft.getInstance().getFps(); // if available in your version
-		t = net.minecraft.util.Mth.clamp(t, 0.0F, 1.0F);
-		int[] color1 = ColorUtil.toIntArray(color1In);
-		int[] color2 = ColorUtil.toIntArray(color2In);
-		double delta = Minecraft.getInstance().getFrameTimeNs();
-		int r = MathHelper.floor(net.minecraft.util.Mth.lerp(delta, color1[0], color2[0]));
-		int g = MathHelper.floor(net.minecraft.util.Mth.lerp(delta, color1[1], color2[1]));
-		int b = MathHelper.floor(net.minecraft.util.Mth.lerp(delta, color1[2], color2[2]));
-		return ColorUtil.color(r, g, b);
 	}
 
 }

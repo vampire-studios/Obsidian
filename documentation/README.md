@@ -35,6 +35,7 @@ of small tutorials or larger gameplay packs.
 | [Processing Stations](./Examples/ProcessingStations/README.md) | Grinders, mixers, furnaces, presses, display furniture, and offerings. |
 | [World Events](./Examples/WorldEvents/README.md) | A basic staged event with waves and a boss bar. |
 | [Session Tutorial](./Examples/SessionTutorial/README.md) | A server pack that demonstrates connection-scoped content. |
+| [Arcane Trials](./Examples/ArcaneTrials/README.md) | Player state, a HUD bar, key bindings, triggers, and pack mobs that fight — including a two-phase boss. |
 
 ## Formats
 
@@ -68,6 +69,8 @@ of small tutorials or larger gameplay packs.
 | [Voxel Shapes](./formats/VoxelShapes.md) | Collision box, selection outline, and face culling. |
 | [Chisel Mappings](./formats/ChiselMappings.md) | Tools that convert one block into another. |
 | [Processing Stations](./formats/ProcessingStations.md) | Typed one- or two-input stations with optional fuel and inline recipes. |
+| [Screen Styles](./formats/ScreenStyle.md) | The look every screen Obsidian draws takes: presets, frames, colours, textures, decorations and animations. |
+| [Screens](./formats/Guis.md) | Pack-defined screens of slots and buttons, opened by an event. |
 
 ### World
 
@@ -80,6 +83,7 @@ of small tutorials or larger gameplay packs.
 | [Portals](./formats/Portals.md) | Frames that link two dimensions. |
 | [Patterns](./formats/Patterns.md) | Block shapes that do something once built and activated. |
 | [World Events](./formats/WorldEvents.md) | Staged events with a boss bar. |
+| [Triggers](./formats/Triggers.md) | Actions that run when a player joins, dies, kills something, or on a timer. |
 | [Enchantments](./formats/Enchantments.md) | *Not currently loaded — use a vanilla data pack.* |
 
 ### Gameplay
@@ -90,6 +94,9 @@ of small tutorials or larger gameplay packs.
 | [Potions](./formats/Potions.md) | Brewable potions. |
 | [Fuel Sources](./formats/FuelSources.md) | What a furnace and a brewing stand burn. |
 | [Custom Commands](./formats/Commands.md) | Commands built out of vanilla commands. |
+| [Player State](./formats/PlayerState.md) | Flags and counters kept on each player — the memory behind quests and resources. |
+| [Key Bindings](./formats/KeyBindings.md) | Keys on the controls screen that run actions when pressed. |
+| [HUDs](./formats/Huds.md) | Bars, text and icons drawn over the game from live values. |
 | [Particles](./formats/Particles.md) | Custom particle types. |
 | [Cauldron Types](./formats/CauldronTypes.md) | Items that change a cauldron when used on it. |
 
@@ -111,4 +118,4 @@ Small formats that appear **inside** other files rather than in files of their o
 * Obsidian loads around thirty formats. The ones above have pages; the rest are listed with their
   directories in [Pack Structure](./PackStructure.md#content-directories).
 
-This branch targets **Minecraft 26.3**. Other Minecraft versions live on other branches.
+This branch targets **Minecraft 26.4**. Other Minecraft versions live on other branches.

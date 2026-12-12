@@ -12,29 +12,43 @@ A bare item id is a stack of one:
 
 ## Object form
 
-The object form is vanilla's `ItemStack` format — the same shape data packs and `/give` use:
+The object form is vanilla's own item stack format — the same shape data packs and `/give` use:
 
 ```json
 {
-  "id": "minecraft:stick",
-  "count": 16,
+  "id": "minecraft:diamond_sword",
+  "count": 1,
   "components": {
-    "minecraft:custom_name": { "text": "Bundle of Sticks" }
+    "minecraft:custom_name": { "text": "Siege Breaker" },
+    "minecraft:enchantments": { "minecraft:sharpness": 5 }
   }
 }
 ```
 
 | Field | Meaning |
 | --- | --- |
-| `id` | Item id. |
-| `count` | Stack size. Defaults to 1. |
+| `id` | Item id. `item` still loads in place of it. |
+| `count` | Stack size, 1–99. Defaults to 1, so leave it out for one. |
 | `components` | Data components, in the vanilla format for the version you are targeting. |
 
-## Gotcha
+## When it is read
 
-A malformed object decodes to an **empty stack** rather than an error, so a typo in `id` shows up as
-"nothing happened" with no log line. The string form has no such failure mode — prefer it whenever you
-only need one item.
+A stack is kept as written and read when it is used — when the reward is handed over, the mob spawns,
+the crate is rolled — against the running world's registries. That is what lets a component name
+something a data pack registers, such as an enchantment: those do not exist yet when packs load. A
+stack read that way also follows a `/reload`.
+
+A stack that cannot be read — a typo in `id`, a malformed component — gives nothing, and logs a warning
+naming it the first time.
+
+## Where stacks are used
+
+* Recipe `result` and `results` on [processing stations](./ProcessingStations.md), and a fuel's `remainder`.
+* Crate `entries` in a [custom menu](./CustomMenu.md).
+* `give_item` and `drop_item` [actions](../Events.md), which take `id`, `count` and `components` on the action itself.
+* `convert_item`'s `converted_item` and `particle_item`.
+* Mob `equipment` in [world events](./WorldEvents.md#shaping-the-mobs) and `spawn_entity`.
+* A food's `return_item` and a bush's `berry`.
 
 ## See also
 

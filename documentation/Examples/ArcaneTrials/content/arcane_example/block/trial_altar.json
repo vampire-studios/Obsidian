@@ -1,0 +1,22 @@
+{
+  "information": {
+    "name": "Trial Altar",
+    "item_properties": {
+      "item_group": "arcane_example:main"
+    },
+    "block_properties": {
+      "hardness": 3,
+      "resistance": 9,
+      "translucent": false,
+      "mineable": "pickaxe"
+    }
+  },
+  "rendering": {
+    "model": "minecraft:block/chiseled_deepslate"
+  },
+  "events": {
+    "on_interact": [
+      { "action": "send_message", "message": "The altar waits for a Warden Sigil." }
+    ]
+  }
+}

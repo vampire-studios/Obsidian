@@ -1,0 +1,16 @@
+{
+  "information": {
+    "name": "Warden's Ember",
+    "item_properties": {
+      "item_group": "arcane_example:main",
+      "max_stack_size": 1,
+      "has_glint": true
+    }
+  },
+  "rendering": {
+    "item_model": "minecraft:item/magma_cream"
+  },
+  "lore": [
+    "Proof that the Ash Warden fell to you."
+  ]
+}

@@ -4,7 +4,8 @@ import io.github.vampirestudios.obsidian.api.obsidian.entity.Entity;
 import io.github.vampirestudios.obsidian.client.ClientInit;
 import io.github.vampirestudios.obsidian.client.renderer.CustomEntityRenderer;
 import io.github.vampirestudios.obsidian.minecraft.obsidian.EntityImpl;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
@@ -26,7 +27,7 @@ public class EntityInitThread implements Runnable {
 		EntityType<EntityImpl> entityType = (EntityType<EntityImpl>) BuiltInRegistries.ENTITY_TYPE.getValue(id);
 		if (entityType == null) return;
 
-		EntityRendererRegistry.register(entityType, ctx -> new CustomEntityRenderer(ctx, entity));
+		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, entityType, ctx -> new CustomEntityRenderer(ctx, entity));
 
 		if (entity.description.name != null) {
 			ClientInit.addTranslation(

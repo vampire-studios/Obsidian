@@ -61,8 +61,90 @@ Any action takes an optional `chance` between 0 and 1, and runs that fraction of
 without one always runs.
 
 ```json
-{ "action": "give_item", "item": "minecraft:diamond", "chance": 0.1 }
+{ "action": "give_item", "id": "minecraft:diamond", "chance": 0.1 }
 ```
+
+## `delay`
+
+Any action takes an optional `delay` in ticks, and runs that much later instead of at once.
+
+```json
+{
+  "events": {
+    "on_use": [
+      { "action": "play_sound", "sound": "minecraft:block.beacon.power_select" },
+      { "action": "strike_lightning", "delay": 30, "area": { "radius": 6, "who": "mobs" } }
+    ]
+  }
+}
+```
+
+The action's `chance` and `conditions` are settled when the event fires, not when the delay ends — so a
+price is paid the moment the player acts, and the effect follows. A list with rising delays is a sequence.
+
+* A player who died and respawned in the meantime still receives the action; one who logged out does not.
+* The longest delay is 24000 ticks, twenty minutes.
+* Waiting actions are **not saved**. One still pending when the server stops is lost.
+
+## `apply_to`
+
+The effect and harm actions can be pointed at the event's target instead of the player, or the other way
+round:
+
+| `apply_to` | The action lands on |
+| --- | --- |
+| `player` | The player, even on an event that has a target. |
+| `target` | The target entity. Skipped, with a warning, on an event without one. |
+
+It applies to `apply_effect`, `remove_effect`, `clear_effects`, `heal`, `damage`, `ignite` and
+`extinguish`. Left out, the first four act on the player and the last three on the target where there is
+one — which is how they have always behaved.
+
+```json
+{
+  "events": {
+    "hurt_enemy": [
+      { "action": "apply_effect", "apply_to": "target", "effect": "minecraft:slowness", "duration": 60, "amplifier": 1 },
+      { "action": "damage", "apply_to": "player", "amount": 1 }
+    ]
+  }
+}
+```
+
+With `"apply_to": "target"` these actions no longer need a player at all, so they work on a projectile a
+skeleton fired.
+
+## `area`
+
+Any action takes an optional `area`, and then runs once for every living thing in range rather than once
+for the event.
+
+```json
+{ "action": "apply_effect", "effect": "minecraft:glowing", "duration": 200, "amplifier": 0,
+  "area": { "radius": 8, "who": "mobs" } }
+```
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `radius` | `4` | Blocks, up to 64. |
+| `who` | `all` | `players`, `mobs` or `all`. |
+| `entities` | any | Entity ids or `#tags` to narrow it to. |
+| `include_self` | `false` | Whether whoever the event belongs to counts: the player who triggered it, or on a [mob's own event](./formats/Entities.md#reaching-the-world-run) the mob. |
+| `limit` | `32` | The most that are affected, nearest first. Up to 256. |
+
+The centre is the exact point that was hit where the event knows it, otherwise the block, otherwise the
+player.
+
+What "runs once for each" means depends on what was found:
+
+* **A player** in range is treated as the player, so every player action reaches them — `send_message`
+  with an `area` is a shout.
+* **Anything else** is treated as the target. Only the [`apply_to`](#apply_to) actions can act on a
+  non-player, so the rest pass it over.
+* **A positional action** runs at each one's feet instead: `strike_lightning` with an `area` strikes
+  every one of them.
+
+`chance`, `conditions` and `delay` are settled once for the whole action, not once per entity.
 
 ## `conditions`
 
@@ -128,6 +210,8 @@ that goes with them:
 | `has_effect` | `effect`, `min_amplifier` | Amplifier is 0-based, so `min_amplifier: 1` means Strength II or better. |
 | `gamemode` | `value` or `values` | `survival`, `creative`, `adventure`, `spectator`. |
 | `riding` | `entity` or `entities` | The player is riding something. Naming nothing matches any vehicle — including `obsidian:seat`, so this is how a block tells whether someone is sitting on it. |
+| `flag` | `flag` | The player has this [flag](./formats/PlayerState.md) set. `invert` asks for it to be unset. |
+| `counter` | `counter`, `min`, `max`, `equals`, `spend` | One of the player's [counters](./formats/PlayerState.md) is in range. With `spend` it is also a price — see that page. |
 
 ### The block
 
@@ -138,6 +222,7 @@ that goes with them:
 | `block_property` | `property`, `value` | One state property, by the name the property itself uses — `"property": "open", "value": "true"`. |
 | `block_at_offset` | `x`, `y`, `z`, plus `block`/`blocks` or `tag`/`tags` | A neighbouring block. Offsets are **not** rotated, unlike the positional actions — this asks about the world, not about a layout. |
 | `standing_on` | `block`/`blocks` or `tag`/`tags` | The block under the player's feet. `block_at_offset` cannot reach it: its offsets start from the event's block, not from the player. |
+| `redstone_power` | `min`, `max`, `equals` | The strongest redstone signal reaching the event's block. With no bounds, any signal at all passes. |
 
 ### The world
 
@@ -240,6 +325,7 @@ granting it to everyone. Check the log if an action mysteriously stops firing.
 | `craft` | The item is crafted. | — |
 | `on_pickup` | A dropped stack is picked up. | — |
 | `destroyed` | A dropped stack burns or is blown up. Only if a player dropped it. | — |
+| `key_press:<id>`, `key_release:<id>` | A pack [key binding](./formats/KeyBindings.md) is pressed or let go while the item is worn or held. | — |
 
 "Target" matters for the few actions that act on something other than the player — `ignite` and
 `extinguish` hit the target where there is one, and the player otherwise.
@@ -336,6 +422,12 @@ usually nothing. Undo state there; do not expect to read the item that left.
 | `on_place` | The block is placed. | no |
 | `on_remove` | The block is removed. | no |
 | `on_random_tick` | The block gets a random tick. Needs `randomTicks` in its [settings](./formats/BlockSettings.md). | no |
+| `on_neighbor_update` | A block next to it changes, which includes redstone arriving or leaving. | no |
+
+`on_neighbor_update` with a [`redstone_power`](#the-block) condition is how a block answers a signal. It
+fires on *every* neighbouring change, so an action there that changes a neighbour can set the event off
+again; a chain more than eight deep is stopped and logged. Keep a state property and test it with
+`block_property` to act once per change rather than once per update.
 
 Most actions act on a player. On the events with no player, those are skipped with a warning in the log
 — only the [positional actions](#positional-actions) do anything there.
@@ -367,7 +459,7 @@ that triggered it on `use_on`, and the main hand everywhere else.
 | `clear_effects` | — | Removes every effect. |
 | `give_experience` | `amount` | Points. Default `0`. |
 | `give_experience_levels` | `amount` | Levels. Default `0`. |
-| `give_item` | `item`, `count` | `count` defaults to `1`. Drops at the player's feet if the inventory is full. |
+| `give_item` | `id`, `count`, `components` | An [item stack](./formats/ItemStack.md) written on the action. `count` defaults to `1`. Drops at the player's feet if the inventory is full. `item` still loads in place of `id`. |
 | `consume_item` | `count` | Shrinks the event's stack. Default `1`. |
 | `damage_item` | `amount` | Damages the event's stack. Default `1`. No effect on items without durability. |
 | `set_cooldown` | `seconds` | Use cooldown on the event's stack. |
@@ -380,9 +472,13 @@ that triggered it on `use_on`, and the main hand everywhere else.
 | `execute_command` | `command` | Runs at the player's own permission level. |
 | `teleport` | `x`, `y`, `z` | |
 | `ignite` | `duration_in_seconds` | The target on `hurt_enemy` and `interact_entity`, the player elsewhere. Default `1`. |
-| `damage` | `amount` | Half-hearts. Same subject rule as `ignite` — the target if there is one. |
+| `damage` | `amount` | Half-hearts. Same subject rule as `ignite` — the target if there is one. Harm done to someone else is credited to the player or mob behind the event, so a kill counts as theirs. |
 | `open_gui` | `gui_type`, `gui_size`, `title` | See [below](#open_gui). |
 | `open_crate` | `menu` | Opens a crate menu. See [below](#open_crate). |
+| `set_flag` | `flag`, `value` | Sets one of the player's [flags](./formats/PlayerState.md). `"value": false` clears it. |
+| `clear_flag` | `flag` | |
+| `set_counter` | `counter`, `value` | Sets one of the player's [counters](./formats/PlayerState.md). |
+| `add_counter` | `counter`, `amount`, `min`, `max` | Adds to a counter — a negative `amount` subtracts. Default `1`. `min` and `max` clamp the result. |
 
 ## Positional actions
 
@@ -404,7 +500,7 @@ On an event with no position at all, such as `on_use`, they are skipped with a w
 | `spawn_loot` | — | Drops the block's loot table without removing the block. |
 | `play_sound_at` | `sound`, `volume`, `pitch` | Plays at the block rather than at the player. |
 | `spawn_entity` | `entity`, `count`, `x`, `y`, `z`, plus [mob settings](./formats/WorldEvents.md#shaping-the-mobs) | Spawns at the block, offset by `x`/`y`/`z`. Random facing. Also takes `name`, `equipment`, `attributes`, `effects`, `persistent` and `finalize_spawn`. |
-| `drop_item` | `item`, `count`, `x`, `y`, `z` | Drops in the world — the counterpart to `give_item`, which needs a player. |
+| `drop_item` | `id`, `count`, `components`, `x`, `y`, `z` | An [item stack](./formats/ItemStack.md) dropped in the world — the counterpart to `give_item`, which needs a player. `item` still loads in place of `id`. |
 | `spawn_particles_at` | `particle`, `count`, `spread`, `speed`, `x`, `y`, `z` | At the block rather than the player. `spread` defaults to `0.5`. |
 | `strike_lightning` | `visual_only`, `x`, `y`, `z` | `"visual_only": true` skips the fire and damage. |
 
@@ -477,7 +573,8 @@ Only runs on `use_on`, and only on items.
 
 | Key | Meaning |
 | --- | --- |
-| `converted_item` | What the held item turns into. Required. |
+| `converted_item` | The [item stack](./formats/ItemStack.md) the held item turns into — an id, or an object with `count` and `components`. Required. One that cannot be read converts nothing and spends nothing. |
+| `particle_item` | The [item stack](./formats/ItemStack.md) the conversion's particles show. Omitted means the held item. |
 | `block` | Only convert when clicking this block. Omitted means any block. |
 | `amount_required` | Minimum held count. |
 | `cooldown` | Cooldown between conversions. |
@@ -504,4 +601,7 @@ The filters are OR-ed: an action with both `blocks` and `tags` runs when *either
 
 * [Items](./formats/Items.md) — where item events live.
 * [Blocks](./formats/Blocks.md) — where block events live.
-* [Entities](./formats/Entities.md) — entities have their own, separate event system.
+* [Entities](./formats/Entities.md) — a mob's own events, which reach these actions through `run`.
+* [Triggers](./formats/Triggers.md) — events that belong to no item or block: joining, dying, killing, a timer.
+* [Key Bindings](./formats/KeyBindings.md) — actions run by a key press.
+* [Player State](./formats/PlayerState.md) — flags and counters, the memory actions otherwise lack.

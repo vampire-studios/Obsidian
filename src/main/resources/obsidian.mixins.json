@@ -27,6 +27,7 @@
 		"PointOfInterestTypesAccessor",
 		"ProjectileEventsMixin",
 		"ProjectileUtilMixin",
+		"ProcessingRecipeBookTypeMixin",
 		"ReloadableServerResourcesMixin",
 		"ScreenHandlerMixin",
 		"TextureDimensionsAccessor",
@@ -62,7 +63,6 @@
 		"BlockElementDeserializerMixin",
 		//		"BlockElementMixin",
 		"OptionsMixin",
-		"client.AbstractContainerScreenMixin",
 		//		"client.BlockModelWrapperDetectRenderTypeMixin",
 		//		"client.BlockModelWrapperMultiAtlasFlagMixin",
 		//		"client.BlockModelWrapperUnbakedBakeMixin",
@@ -71,6 +71,8 @@
 		//		"client.ItemRendererMultiAtlasMixin",
 		"client.PauseScreenMixin",
 		"client.PlayerEntityRendererMixin",
-		"client.SimpleModelWrapperMixin"
+		"client.ProcessingRecipeCollectionAccessor",
+		"client.SimpleModelWrapperMixin",
+		"client.SlotWidgetMixin"
 	]
 }

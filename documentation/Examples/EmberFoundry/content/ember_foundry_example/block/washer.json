@@ -1,5 +1,4 @@
 {
-  "block_type": "block",
   "information": {
     "name": "Concentrate Washer",
     "item_properties": {
@@ -14,24 +13,14 @@
   },
   "behaviour": {
     "processing": {
-      "type": "MIXER",
+      "type": "processor",
+      "input_slots": 2,
       "recipes": [
         {
           "id": "wash_copper",
-          "inputs": [
-            {
-              "item": "ember_foundry_example:crushed_copper"
-            },
-            {
-              "item": "minecraft:sand"
-            }
-          ],
-          "output": {
-            "item": "ember_foundry_example:copper_concentrate",
-            "count": 1
-          },
-          "ticks": 120,
-          "experience": 0
+          "inputs": ["ember_foundry_example:crushed_copper", "minecraft:sand"],
+          "result": "ember_foundry_example:copper_concentrate",
+          "ticks": 120
         }
       ],
       "keep_progress": true,

@@ -48,6 +48,17 @@ public class ContentRegistries {
 	public static Registry<FoodComponent> FOOD_COMPONENTS = FabricRegistryBuilder.create(FoodComponent.class, id("custom_food_components")).buildAndRegister();
 	public static Registry<CustomSoundGroup> BLOCK_SOUND_GROUPS = FabricRegistryBuilder.create(CustomSoundGroup.class, id("block_sound_groups")).buildAndRegister();
 	public static Registry<BlockSettings> BLOCK_SETTINGS = FabricRegistryBuilder.create(BlockSettings.class, id("block_settings")).buildAndRegister();
+	/** Station recipes in {@code processing/recipe}, one per file, which a station names from its {@code recipes}. */
+	public static ResourceKey<Registry<io.github.vampirestudios.obsidian.api.obsidian.block.ProcessingSettings.Recipe>> PROCESSING_RECIPE_KEY =
+			ResourceKey.createRegistryKey(id("processing_recipe"));
+	public static Registry<io.github.vampirestudios.obsidian.api.obsidian.block.ProcessingSettings.Recipe> PROCESSING_RECIPE =
+			FabricRegistryBuilder.create(PROCESSING_RECIPE_KEY).buildAndRegister();
+	/** Kinds of station — the built-in four and a pack's own — named from a station's {@code type}. */
+	public static Registry<io.github.vampirestudios.obsidian.api.obsidian.block.ProcessingPreset> PROCESSING_PRESET =
+			FabricRegistryBuilder.create(io.github.vampirestudios.obsidian.api.obsidian.block.ProcessingPreset.class, id("processing_preset")).buildAndRegister();
+	/** Looks for station screens — the built-in two and a pack's own — named from a station's {@code gui.preset}. */
+	public static Registry<io.github.vampirestudios.obsidian.api.obsidian.screen.ScreenStylePreset> SCREEN_STYLE =
+			FabricRegistryBuilder.create(io.github.vampirestudios.obsidian.api.obsidian.screen.ScreenStylePreset.class, id("screen_style")).buildAndRegister();
 	public static Registry<ToolMaterial> TOOL_MATERIALS = FabricRegistryBuilder.create(ToolMaterial.class, id("tool_materials")).buildAndRegister();
 	public static Registry<Tier> TIERS = FabricRegistryBuilder.create(Tier.class, id("tiers")).buildAndRegister();
 	public static Registry<ItemSettings> ITEM_SETTINGS = FabricRegistryBuilder.create(ItemSettings.class, id("item_settings")).buildAndRegister();
@@ -57,7 +68,9 @@ public class ContentRegistries {
 	public static Registry<io.github.vampirestudios.obsidian.api.obsidian.world.Portal> PORTALS = FabricRegistryBuilder.create(io.github.vampirestudios.obsidian.api.obsidian.world.Portal.class, id("portals")).buildAndRegister();
 	public static Registry<io.github.vampirestudios.obsidian.api.obsidian.world.Pattern> PATTERNS = FabricRegistryBuilder.create(io.github.vampirestudios.obsidian.api.obsidian.world.Pattern.class, id("patterns")).buildAndRegister();
 	public static Registry<io.github.vampirestudios.obsidian.api.obsidian.world.WorldEvent> WORLD_EVENTS = FabricRegistryBuilder.create(io.github.vampirestudios.obsidian.api.obsidian.world.WorldEvent.class, id("world_events")).buildAndRegister();
-	public static Registry<BlockSetType> BLOCK_SET_TYPES = FabricRegistryBuilder.create(BlockSetType.class, id("block_set_types")).buildAndRegister();
+	public static Registry<io.github.vampirestudios.obsidian.api.obsidian.world.Trigger> TRIGGERS = FabricRegistryBuilder.create(io.github.vampirestudios.obsidian.api.obsidian.world.Trigger.class, id("triggers")).buildAndRegister();
+	public static Registry<io.github.vampirestudios.obsidian.api.obsidian.KeyBinding> KEY_ABILITIES = FabricRegistryBuilder.create(io.github.vampirestudios.obsidian.api.obsidian.KeyBinding.class, id("key_abilities")).buildAndRegister();
+	public static Registry<BlockSetType> BLOCK_SET_TYPES =FabricRegistryBuilder.create(BlockSetType.class, id("block_set_types")).buildAndRegister();
 	public static Registry<WoodType> WOOD_TYPES = FabricRegistryBuilder.create(WoodType.class, id("wood_types")).buildAndRegister();
 //	public static Registry<KeyBinding> KEY_BINDINGS = FabricRegistryBuilder.create(KeyBinding.class, id("key_bindings")).buildAndRegister();
 	public static Registry<Particle> PARTICLES = FabricRegistryBuilder.create(Particle.class, id("particles")).buildAndRegister();

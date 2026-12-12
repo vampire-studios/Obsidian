@@ -1,0 +1,67 @@
+{
+  "events": {
+    "player_join": [
+      {
+        "action": "set_counter",
+        "counter": "arcane_example:mana",
+        "value": 50,
+        "conditions": [
+          { "condition": "flag", "flag": "arcane_example:joined", "invert": true }
+        ]
+      },
+      {
+        "action": "send_message",
+        "message": "You feel mana gather. Find an Archivist to begin.",
+        "overlay": false,
+        "conditions": [
+          { "condition": "flag", "flag": "arcane_example:joined", "invert": true }
+        ]
+      },
+      { "action": "set_flag", "flag": "arcane_example:joined" }
+    ],
+    "player_respawn": [
+      { "action": "set_counter", "counter": "arcane_example:mana", "value": 25 }
+    ],
+    "kill_entity": [
+      {
+        "action": "add_counter",
+        "counter": "arcane_example:mana",
+        "amount": 10,
+        "max": 100,
+        "conditions": [
+          { "condition": "entity_is", "entity": "arcane_example:cinder_imp" }
+        ]
+      },
+      {
+        "action": "add_counter",
+        "counter": "arcane_example:warden_kills",
+        "conditions": [
+          { "condition": "entity_is", "entity": "arcane_example:ash_warden" }
+        ]
+      },
+      {
+        "action": "set_flag",
+        "flag": "arcane_example:warden_slain",
+        "conditions": [
+          { "condition": "entity_is", "entity": "arcane_example:ash_warden" }
+        ]
+      },
+      {
+        "action": "send_message",
+        "message": "The Ash Warden falls. Return to an Archivist for your trophy.",
+        "overlay": false,
+        "conditions": [
+          { "condition": "entity_is", "entity": "arcane_example:ash_warden" }
+        ]
+      }
+    ]
+  },
+  "repeat": [
+    {
+      "every": 20,
+      "actions": [
+        { "action": "add_counter", "counter": "arcane_example:mana", "amount": 2, "max": 100 }
+      ]
+    }
+  ]
+}

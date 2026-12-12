@@ -10,7 +10,7 @@ public class FilteredSlot extends Slot {
 	private final Predicate<ItemStack> filter;
 
 	public FilteredSlot(Container container, int index, int x, int y, Predicate<ItemStack> filter) {
-		super(container, index, x, y);
+		super(container, index, x, y, Slot.Section.CONTAINER);
 		this.filter = filter;
 	}
 

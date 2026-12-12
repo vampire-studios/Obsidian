@@ -1,0 +1,18 @@
+{
+  "parent": "obsidian:ore_ui",
+  "frames": { "panel": "CHAMFERED", "slot": "BEVELED", "button": "OUTLINED" },
+  "slot_styles": {
+    "input": { "fill": "#28343C" },
+    "fuel": { "fill": "#3A2B23", "border": "#A66A35" },
+    "output": { "border": "#E6AA52", "edge": "#F8D28B" },
+    "inventory": { "fill": "#242629" }
+  },
+  "colors": {
+    "button_selected": "#56788A",
+    "button_selected_hovered": "#709AAD",
+    "selection_outline": "#F8D28B",
+    "button_unavailable": "#303237",
+    "cost_available": "#BDBDBD",
+    "cost_unavailable": "#FF967D"
+  }
+}

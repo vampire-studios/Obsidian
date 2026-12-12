@@ -1,14 +1,16 @@
 package io.github.vampirestudios.obsidian.api.obsidian.item;
 
 import com.google.gson.annotations.SerializedName;
+import io.github.vampirestudios.obsidian.api.obsidian.ItemStackSpec;
 import net.minecraft.resources.Identifier;
 
 public class FoodInformation {
 
 	public int fullness = 0;
 
+	/** The item stack left behind, like a bowl or a bottle. */
 	@SerializedName("return_item")
-	public Identifier returnItem;
+	public ItemStackSpec returnItem;
 
 	@SerializedName("food_component")
 	public Identifier foodComponent;

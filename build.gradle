@@ -1,5 +1,5 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version "1.17.20"
+	id 'net.fabricmc.fabric-loom' version "1.19.7"
 	id 'maven-publish'
 }
 
@@ -56,8 +56,8 @@ loom {
 
 configurations.configureEach {
 	resolutionStrategy {
-		force("net.fabricmc.fabric-api:fabric-api:0.159.1+26.3")
-		force("net.fabricmc:fabric-loader:0.19.5")
+		force("net.fabricmc.fabric-api:fabric-api:${libs.versions.fabric.asProvider().get()}")
+		force("net.fabricmc:fabric-loader:${libs.versions.fabric.loader.get()}")
 		force("com.terraformersmc:modmenu:17.0.0-alpha.1")
 	}
 }
@@ -117,7 +117,7 @@ dependencies {
 	implementation "com.fasterxml.jackson.datatype:jackson-datatype-guava:${libs.versions.jackson.get()}"
 	implementation "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:${libs.versions.jackson.get()}"
 
-	implementation("net.vampirestudios:packwright:1.0.3+build.1-26.3")
+	implementation("net.vampirestudios:packwright:1.0.4+build.4-26.4")
 	// Published from the local runtime_registry_extensions checkout; override with -Prre_version=... when needed.
 //	implementation("com.nerjal:runtime_registry_extender:${findProperty('rre_version') ?: '0.1-beta.10'}")
 

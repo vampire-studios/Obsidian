@@ -3,7 +3,7 @@ package io.github.vampirestudios.obsidian.api.obsidian.villager;
 import com.google.common.collect.ImmutableSet;
 import com.google.gson.annotations.SerializedName;
 import io.github.vampirestudios.obsidian.Obsidian;
-import io.github.vampirestudios.obsidian.api.obsidian.NameInformation;
+import io.github.vampirestudios.obsidian.api.obsidian.PackText;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.core.Holder;
@@ -21,7 +21,7 @@ import java.util.Map;
 
 public class VillagerProfession {
 
-	public NameInformation name;
+	public PackText name;
 
 	/**
 	 * Items the villager picks up and hands to other villagers, the way a farmer shares wheat.

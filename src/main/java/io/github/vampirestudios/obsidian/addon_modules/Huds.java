@@ -1,12 +1,12 @@
 package io.github.vampirestudios.obsidian.addon_modules;
 
-import com.google.gson.JsonObject;
 import io.github.vampirestudios.obsidian.api.obsidian.AddonModule;
 import io.github.vampirestudios.obsidian.api.obsidian.IAddonPack;
 import io.github.vampirestudios.obsidian.api.obsidian.ui.HUD;
 import io.github.vampirestudios.obsidian.registry.ContentRegistries;
 import io.github.vampirestudios.obsidian.utils.AddonFormats;
 import io.github.vampirestudios.obsidian.utils.BasicAddonInfo;
+import net.minecraft.resources.Identifier;
 
 import java.io.File;
 import java.io.IOException;
@@ -14,45 +14,23 @@ import java.io.IOException;
 import static io.github.vampirestudios.obsidian.configPack.ObsidianAddonLoader.failedRegistering;
 import static io.github.vampirestudios.obsidian.configPack.ObsidianAddonLoader.register;
 
+/**
+ * Loads a pack's HUD definitions. They are data on both sides; only the client goes on to draw them,
+ * through {@code PackHud}.
+ */
 public class Huds implements AddonModule {
+
 	@Override
 	public void init(IAddonPack addon, File file, BasicAddonInfo id) throws IOException {
 		HUD hud = AddonFormats.read(addon, file, HUD.class);
-		JsonObject jsonObject = AddonFormats.readObject(addon, file);
+		if (hud == null) return;
+
+		Identifier hudId = Identifier.fromNamespaceAndPath(id.modId(), AddonFormats.baseName(file));
 		try {
-			if (hud == null) return;
-
-//            Component component = hud.getLayout(jsonObject);
-//            if (hud.getLayoutType() == LayoutType.FLOW_PANEL) {
-//                FlowLayout layout = (FlowLayout) component;
-//                hud.components.forEach(component1 -> layout.child(component1.getComponent(jsonObject)));
-//                layout.alignment(hud.horizontalAlignment, hud.verticalAlignment);
-//            } else if (hud.getLayoutType() == LayoutType.GRID) {
-//                GridLayout layout = (GridLayout) component;
-//                hud.components.forEach(component1 -> layout.child(
-//                        component1.getComponent(jsonObject),
-//                        component1.row, component1.column
-//                ));
-//                layout.alignment(hud.horizontalAlignment, hud.verticalAlignment);
-//                layout.padding(hud.padding.getInsets());
-//                layout.margins(hud.margin.getInsets());
-//                layout.surface(hud.surface(jsonObject).getSurface());
-//            }
-//
-//            final Supplier<Component> hudComponent = () -> component;
-//            ClientTickEvents.END_CLIENT_TICK.register(client -> {
-//                while (Obsidian.binding.wasPressed()) {
-//                    if (Hud.hasComponent(hud.id)) {
-//                        Hud.remove(hud.id);
-//                    } else {
-//                        Hud.add(hud.id, hudComponent);
-//                    }
-//                }
-//            });
-
-			register(ContentRegistries.HUDS, "hud", hud.id, hud);
+			hud.id = hudId;
+			register(ContentRegistries.HUDS, "hud", hudId, hud);
 		} catch (Exception e) {
-			failedRegistering("hud", hud.id.toString(), e);
+			failedRegistering("hud", file.getName(), e);
 		}
 	}
 

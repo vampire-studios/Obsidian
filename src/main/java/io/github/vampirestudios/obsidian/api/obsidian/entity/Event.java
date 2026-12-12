@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class Event {
 	public List<Action> actions = new ArrayList<>();
@@ -20,6 +21,16 @@ public class Event {
 		public List<Action> then = new ArrayList<>();
 		public List<Action> actions = new ArrayList<>();
 		public List<WeightedChoice> choices = new ArrayList<>();
+		/**
+		 * For {@code "type": "run"}: actions from the shared item and block set, written exactly as they are
+		 * there. This is how an entity reaches the world outside its own state.
+		 */
+		public List<Map<String, Object>> run = new ArrayList<>();
+		/** For {@code heal}. */
+		public Float amount;
+		/** For {@code apply_effect}: the effect id, with {@link #duration_ticks} and {@link #amplifier}. */
+		public String effect;
+		public Integer amplifier;
 	}
 
 	public static class WeightedChoice {
@@ -34,6 +45,9 @@ public class Event {
 		public JsonElement equals;
 		public List<JsonElement> in = new ArrayList<>();
 		public Boolean value;
+		/** Inclusive bounds for a numeric property. Either may be left out. */
+		public Double min;
+		public Double max;
 		public List<PredicateDefinition> all = new ArrayList<>();
 		public List<PredicateDefinition> any = new ArrayList<>();
 		public PredicateDefinition not;

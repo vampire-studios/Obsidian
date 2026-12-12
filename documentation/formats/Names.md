@@ -52,6 +52,9 @@ used as-is.
 | `translations` | Either a string (treated as `en_us`) or a language-code map. |
 | `type` | `literal` (the default), `translatable`, or `space`. |
 
+Items, blocks and creative tabs share this parser. The older `text_type` spelling is still accepted
+when `type` is absent; new definitions should use `type`.
+
 `{ "translations": "Cheese Block" }` — a bare string rather than a map — is shorthand for
 `{"en_us": "…"}`, but it is longer than writing the string and does the same thing minus setting `text`.
 

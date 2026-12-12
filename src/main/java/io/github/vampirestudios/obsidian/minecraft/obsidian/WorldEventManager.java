@@ -155,6 +155,7 @@ public final class WorldEventManager {
 			}
 		}
 		changed.forEach(WorldEventManager::save);
+		if (ticks % 5 == 0) ObjectiveTracker.update(server, RUNNING);
 	}
 
 	/** Reads one level's saved runs back after a restart. */
@@ -232,6 +233,7 @@ public final class WorldEventManager {
 		RUNNING.clear();
 		ENDED.clear();
 		RESTORED.clear();
+		ObjectiveTracker.clear();
 	}
 
 	/** Whether a copy of this event is already running in that dimension. */

@@ -5,7 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.annotations.SerializedName;
 import io.github.vampirestudios.obsidian.BaseGson;
 import io.github.vampirestudios.obsidian.api.obsidian.ItemDisplayInformation;
-import io.github.vampirestudios.obsidian.api.obsidian.SpecialText;
+import io.github.vampirestudios.obsidian.api.obsidian.PackText;
 import io.github.vampirestudios.obsidian.api.obsidian.menu.CustomMenuConfig;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.network.chat.Component;
@@ -31,17 +31,19 @@ public class Item {
 	@SerializedName("menu_config")
 	public CustomMenuConfig menuConfig;
 
-	public List<SpecialText> getLore() {
-		List<SpecialText> lore1 = new ArrayList<>();
+	public List<PackText> getLore() {
+		List<PackText> lore1 = new ArrayList<>();
+		if (lore == null) return lore1;
 		for (Object o : lore) {
-			SpecialText specialText = switch (o) {
+			PackText specialText = switch (o) {
 				case String s -> {
-					SpecialText specialText1 = new SpecialText();
+					PackText specialText1 = new PackText();
 					specialText1.text = s;
 					yield specialText1;
 				}
-				case SpecialText specialText1 -> specialText1;
-				case JsonObject object -> BaseGson.GSON.fromJson(object, SpecialText.class);
+				case PackText specialText1 -> specialText1;
+				case JsonObject object -> BaseGson.GSON.fromJson(object, PackText.class);
+				case Map<?, ?> map -> BaseGson.GSON.fromJson(BaseGson.GSON.toJsonTree(map), PackText.class);
 				default -> throw new IllegalStateException("Unexpected value: " + o);
 			};
 			lore1.add(specialText);
@@ -51,7 +53,7 @@ public class Item {
 
 	public void addLore(Consumer<Component> tooltip) {
 		if (lore != null && !lore.isEmpty()) {
-			for (SpecialText text : getLore()) {
+			for (PackText text : getLore()) {
 				tooltip.accept(text.getName());
 			}
 		}

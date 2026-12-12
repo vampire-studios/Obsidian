@@ -8,7 +8,6 @@ import io.github.vampirestudios.obsidian.minecraft.obsidian.ItemImpl;
 import io.github.vampirestudios.obsidian.registry.ContentRegistries;
 import io.github.vampirestudios.obsidian.utils.AddonFormats;
 import io.github.vampirestudios.obsidian.utils.BasicAddonInfo;
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -40,9 +39,8 @@ public class Cosmetics implements AddonModule {
 			RegistryHelperItemExpanded expanded = new RegistryHelperItemExpanded(id.modId());
 			ResourceKey<CreativeModeTab> creativeTab = getCreativeTab(cosmetic);
 
-			Item registeredItem;
 			if (isWearable(cosmetic)) {
-				registeredItem = registerWearableItem(expanded, cosmetic, identifier, settings, creativeTab);
+				registerWearableItem(expanded, cosmetic, identifier, settings, creativeTab);
 			} else {
 				if (isDyeable(cosmetic)) {
 					int defaultDyeableColor = 0xFFFFFF;
@@ -53,10 +51,9 @@ public class Cosmetics implements AddonModule {
 					}
 					settings.component(DataComponents.DYED_COLOR, new DyedItemColor(defaultDyeableColor));
 				}
-				registeredItem = expanded.registerItem(identifier.getPath(), new ItemImpl(cosmetic, settings), creativeTab);
+				expanded.registerItem(identifier.getPath(), new ItemImpl(cosmetic, settings), creativeTab);
 			}
 
-			CreativeModeTabEvents.modifyOutputEvent(creativeTab).register(entries -> entries.accept(registeredItem));
 			register(ContentRegistries.COSMETICS, "cosmetic", identifier, cosmetic);
 		} catch (Exception e) {
 			failedRegistering("cosmetic", file.getName(), e);

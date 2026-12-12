@@ -1,0 +1,9 @@
+{
+  "information": { "name": "Example Tagged Bench" },
+  "behaviour": {
+    "processing": {
+      "type": "bench"
+    }
+  },
+  "rendering": { "model": "minecraft:block/stonecutter" }
+}

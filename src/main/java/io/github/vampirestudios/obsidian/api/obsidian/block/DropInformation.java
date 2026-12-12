@@ -3,13 +3,21 @@ package io.github.vampirestudios.obsidian.api.obsidian.block;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.annotations.SerializedName;
+import com.mojang.datafixers.util.Either;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.resources.Identifier;
 
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
 
 public class DropInformation {
+
+	private static final Identifier FORTUNE = Identifier.withDefaultNamespace("fortune");
 
 	/**
 	 * Whether Obsidian writes this block's loot table. On by default, because a registered block with no
@@ -42,23 +50,6 @@ public class DropInformation {
 	/** What the block drops instead of itself. */
 	public Drop[] drops;
 
-	/** The table declared for one companion, or null when it should get one of its own. */
-	public Identifier lootTableFor(String companion) {
-		if (companionLootTables == null || companionLootTables.isEmpty()) return null;
-
-		String wanted = normalize(companion);
-		for (Map.Entry<String, Identifier> entry : companionLootTables.entrySet()) {
-			if (normalize(entry.getKey()).equals(wanted)) return entry.getValue();
-		}
-		return null;
-	}
-
-	/** Folds the spellings of one companion together: {@code walls}, {@code fenceGate}, {@code fence_gate}. */
-	private static String normalize(String key) {
-		String folded = key.toLowerCase(Locale.ROOT).replace("_", "").replace(" ", "");
-		return folded.equals("walls") ? "wall" : folded;
-	}
-
 	/**
 	 * The ore idiom: mining with Silk Touch gives the block itself, anything else gives {@link #drops}.
 	 * Ignored when the block has no {@code drops}.
@@ -72,6 +63,23 @@ public class DropInformation {
 
 	@SerializedName("xp_drop_amount")
 	public int xpDropAmount = 1;
+
+	/** The table declared for one companion, or null when it should get one of its own. */
+	public Identifier lootTableFor(String companion) {
+		if (companionLootTables == null) return null;
+
+		String wanted = normalize(companion);
+		for (Map.Entry<String, Identifier> entry : companionLootTables.entrySet()) {
+			if (normalize(entry.getKey()).equals(wanted)) return entry.getValue();
+		}
+		return null;
+	}
+
+	/** Folds the spellings of one companion together: {@code walls}, {@code fenceGate}, {@code fence_gate}. */
+	private static String normalize(String key) {
+		String folded = key.toLowerCase(Locale.ROOT).replace("_", "").replace(" ", "");
+		return folded.equals("walls") ? "wall" : folded;
+	}
 
 	public static class Drop {
 		public Identifier name;
@@ -89,6 +97,15 @@ public class DropInformation {
 		 */
 		public JsonObject when;
 
+		/** How many to drop: a number, or {@code {"min": 4, "max": 9}} for a random amount. */
+		public Count count;
+
+		/**
+		 * How an enchantment adds to the amount: the formula name as a string, or an object carrying the
+		 * formula's own settings. See {@link Fortune}.
+		 */
+		public Fortune fortune;
+
 		/**
 		 * The {@code when} clause as vanilla's state predicate wants it: every value a string, and a range
 		 * an object of {@code min} and {@code max}.
@@ -100,29 +117,29 @@ public class DropInformation {
 
 			Map<String, Object> state = new LinkedHashMap<>();
 			for (Map.Entry<String, JsonElement> entry : when.entrySet()) {
+				String property = entry.getKey();
 				JsonElement value = entry.getValue();
 				if (value == null || value.isJsonNull()) continue;
 
-				if (!value.isJsonObject()) {
-					state.put(entry.getKey(), asStateValue(entry.getKey(), value));
-					continue;
-				}
-
-				JsonObject range = value.getAsJsonObject();
-				Map<String, Object> bounds = new LinkedHashMap<>();
-				if (range.has("min")) bounds.put("min", asStateValue(entry.getKey(), range.get("min")));
-				if (range.has("max")) bounds.put("max", asStateValue(entry.getKey(), range.get("max")));
-				if (bounds.isEmpty()) {
-					throw new IllegalArgumentException("'when' range for \"" + entry.getKey()
-							+ "\" needs a min, a max, or both");
-				}
-				state.put(entry.getKey(), bounds);
+				state.put(property, value.isJsonObject()
+						? stateBounds(property, value.getAsJsonObject())
+						: stateValue(property, value));
 			}
 			return state.isEmpty() ? null : state;
 		}
 
+		private static Map<String, Object> stateBounds(String property, JsonObject range) {
+			Map<String, Object> bounds = new LinkedHashMap<>();
+			if (present(range, "min")) bounds.put("min", stateValue(property, range.get("min")));
+			if (present(range, "max")) bounds.put("max", stateValue(property, range.get("max")));
+			if (bounds.isEmpty()) {
+				throw new IllegalArgumentException("'when' range for \"" + property + "\" needs a min, a max, or both");
+			}
+			return bounds;
+		}
+
 		/** State values are compared as strings, whether they were written as numbers, booleans or names. */
-		private static String asStateValue(String property, JsonElement value) {
+		private static String stateValue(String property, JsonElement value) {
 			if (!value.isJsonPrimitive()) {
 				throw new IllegalArgumentException("'when' value for \"" + property
 						+ "\" must be a number, a boolean or a name");
@@ -130,71 +147,48 @@ public class DropInformation {
 			return value.getAsString();
 		}
 
-		/** How many to drop: a number, or {@code {"min": 4, "max": 9}} for a random amount. */
-		public JsonElement count;
-
-		/**
-		 * How an enchantment adds to the amount: the formula name as a string, or an object carrying the
-		 * formula's own settings. See {@link Fortune}.
-		 */
-		public JsonElement fortune;
-
-		public Count getCount() {
-			if (count == null || count.isJsonNull()) return null;
-
-			if (count.isJsonPrimitive() && count.getAsJsonPrimitive().isNumber()) {
-				float amount = count.getAsFloat();
-				return new Count(amount, amount);
-			}
-			if (!count.isJsonObject()) {
-				throw new IllegalArgumentException("'count' must be a number or an object with min and max");
-			}
-
-			JsonObject object = count.getAsJsonObject();
-			Float min = readFloat(object, "min");
-			Float max = readFloat(object, "max");
-			if (min == null && max == null) return null;
-			if (min == null) min = max;
-			if (max == null) max = min;
-			return new Count(min, max);
-		}
-
-		public Fortune getFortune() {
-			if (fortune == null || fortune.isJsonNull()) return null;
-
-			if (fortune.isJsonPrimitive() && fortune.getAsJsonPrimitive().isString()) {
-				return new Fortune(fortune.getAsString(), FORTUNE, 1, 3, 0.5F);
-			}
-			if (!fortune.isJsonObject()) {
-				throw new IllegalArgumentException("'fortune' must be a formula name or an object");
-			}
-
-			JsonObject object = fortune.getAsJsonObject();
-			String formula = object.has("formula") ? object.get("formula").getAsString() : "ore_drops";
-			Identifier enchantment = object.has("enchantment")
-					? Identifier.parse(object.get("enchantment").getAsString())
-					: FORTUNE;
-			Float bonusMultiplier = readFloat(object, "bonus_multiplier");
-			Float extra = readFloat(object, "extra");
-			Float probability = readFloat(object, "probability");
-			return new Fortune(formula, enchantment,
-					bonusMultiplier == null ? 1 : bonusMultiplier.intValue(),
-					extra == null ? 3 : extra.intValue(),
-					probability == null ? 0.5F : probability);
-		}
-
-		private static Float readFloat(JsonObject object, String key) {
-			if (!object.has(key) || object.get(key).isJsonNull()) return null;
-			return object.get(key).getAsFloat();
+		/** Whether a key was written at all, counting an explicit {@code null} as left out. */
+		private static boolean present(JsonObject object, String key) {
+			JsonElement value = object.get(key);
+			return value != null && !value.isJsonNull();
 		}
 	}
 
-	private static final Identifier FORTUNE = Identifier.withDefaultNamespace("fortune");
-
 	/** A fixed amount when {@code min} and {@code max} are the same, a random one otherwise. */
-	public record Count(float min, float max) {
+	public record Count(int min, int max) {
+
+		/** A plain number is a fixed amount; an object of {@code min} and {@code max} is a range. */
+		public static final Codec<Count> CODEC = Codec.either(
+						Codec.INT.xmap(amount -> new Count(amount, amount), Count::min),
+						Bounds.CODEC.comapFlatMap(Bounds::toCount, Count::toBounds))
+				.xmap(either -> either.map(Function.identity(), Function.identity()),
+						count -> count.fixed() ? Either.left(count) : Either.right(count));
+
 		public boolean fixed() {
 			return min == max;
+		}
+
+		private Bounds toBounds() {
+			return new Bounds(Optional.of(min), Optional.of(max));
+		}
+
+		/** The written form of a range, before the rule that a bound left out is the other one. */
+		private record Bounds(Optional<Integer> min, Optional<Integer> max) {
+			static final Codec<Bounds> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+					Codec.INT.optionalFieldOf("min").forGetter(Bounds::min),
+					Codec.INT.optionalFieldOf("max").forGetter(Bounds::max)
+			).apply(instance, Bounds::new));
+
+			DataResult<Count> toCount() {
+				if (min.isEmpty() && max.isEmpty()) {
+					return DataResult.error(() -> "'count' needs a min, a max, or both");
+				}
+				// A bound left out is the other one, so {"min": 4} is a fixed four rather than an open range.
+				int low = min.orElseGet(max::orElseThrow);
+				int high = max.orElseGet(min::orElseThrow);
+				if (low > high) return DataResult.error(() -> "'count' has a min of " + low + " above its max of " + high);
+				return DataResult.success(new Count(low, high));
+			}
 		}
 	}
 
@@ -206,5 +200,18 @@ public class DropInformation {
 	 * @param probability     {@code binomial_with_bonus_count} only
 	 */
 	public record Fortune(String formula, Identifier enchantment, int bonusMultiplier, int extra, float probability) {
+
+		private static final Codec<Fortune> OBJECT = RecordCodecBuilder.create(instance -> instance.group(
+				Codec.STRING.optionalFieldOf("formula", "ore_drops").forGetter(Fortune::formula),
+				Identifier.CODEC.optionalFieldOf("enchantment", FORTUNE).forGetter(Fortune::enchantment),
+				Codec.INT.optionalFieldOf("bonus_multiplier", 1).forGetter(Fortune::bonusMultiplier),
+				Codec.INT.optionalFieldOf("extra", 3).forGetter(Fortune::extra),
+				Codec.FLOAT.optionalFieldOf("probability", 0.5F).forGetter(Fortune::probability)
+		).apply(instance, Fortune::new));
+
+		/** A bare formula name takes the defaults; an object sets whichever of them it names. */
+		public static final Codec<Fortune> CODEC = Codec.either(Codec.STRING, OBJECT)
+				.xmap(either -> either.map(formula -> new Fortune(formula, FORTUNE, 1, 3, 0.5F), Function.identity()),
+						Either::right);
 	}
 }

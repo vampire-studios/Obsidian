@@ -1,0 +1,11 @@
+{
+  "parent": "obsidian:dark",
+  "frames": { "panel": "CHAMFERED", "slot": "BEVELED" },
+  "text_shadow": true,
+  "colors": {
+    "panel": "#1B2026",
+    "slot": "#28343C",
+    "text": "#F1E4C3",
+    "text_secondary": "#BBA97F"
+  }
+}

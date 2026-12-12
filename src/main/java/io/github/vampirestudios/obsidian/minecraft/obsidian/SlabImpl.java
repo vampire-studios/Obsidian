@@ -21,11 +21,6 @@ public class SlabImpl extends SlabBlock {
 	}
 
 	@Override
-	public boolean isCollisionShapeFullBlock(BlockState state, BlockGetter world, BlockPos pos) {
-		return block.information.getBlockSettings() != null ? !block.information.getBlockSettings().translucent : super.isCollisionShapeFullBlock(state, world, pos);
-	}
-
-	@Override
 	public boolean propagatesSkylightDown(BlockState state) {
 		return block.information.getBlockSettings() != null ? block.information.getBlockSettings().translucent : super.propagatesSkylightDown(state);
 	}

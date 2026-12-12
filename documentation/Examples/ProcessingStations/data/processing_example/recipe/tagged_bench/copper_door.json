@@ -1,0 +1,7 @@
+{
+  "type": "obsidian:processing",
+  "station": "processing_example:tagged_bench",
+  "input": { "id": "minecraft:copper_ingot", "count": 4 },
+  "result": { "id": "minecraft:copper_door", "count": 2 },
+  "order": 2
+}

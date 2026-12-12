@@ -86,7 +86,7 @@ public class Registries {
 		Registry.register(PROPERTIES, "enabled", BlockStateProperties.ENABLED);
 		Registry.register(PROPERTIES, "extended", BlockStateProperties.EXTENDED);
 		Registry.register(PROPERTIES, "eye", BlockStateProperties.EYE);
-		Registry.register(PROPERTIES, "falling", BlockStateProperties.FALLING);
+		Registry.register(PROPERTIES, "source", BlockStateProperties.SOURCE);
 		Registry.register(PROPERTIES, "hanging", BlockStateProperties.HANGING);
 		Registry.register(PROPERTIES, "has_bottle_0", BlockStateProperties.HAS_BOTTLE_0);
 		Registry.register(PROPERTIES, "has_bottle_1", BlockStateProperties.HAS_BOTTLE_1);
@@ -221,6 +221,20 @@ public class Registries {
 		registerInRegistryVanilla(ENTITY_COMPONENTS, "behavior.random_stroll", RandomStrollBehaviourComponent.class);
 		registerInRegistryVanilla(ENTITY_COMPONENTS, "behavior.random_look_around", RandomLookAroundBehaviourComponent.class);
 		registerInRegistryVanilla(ENTITY_COMPONENTS, "behavior.look_at_player", LookAtPlayerBehaviourComponent.class);
+		registerInRegistryVanilla(ENTITY_COMPONENTS, "behavior.look_at_entity", LookAtEntityBehaviourComponent.class);
+		registerInRegistryVanilla(ENTITY_COMPONENTS, "behavior.float", FloatBehaviourComponent.class);
+		registerInRegistryVanilla(ENTITY_COMPONENTS, "behavior.melee_attack", MeleeAttackBehaviourComponent.class);
+		registerInRegistryVanilla(ENTITY_COMPONENTS, "behavior.ranged_attack", RangedAttackBehaviourComponent.class);
+		registerInRegistryVanilla(ENTITY_COMPONENTS, "behavior.leap_at_target", LeapAtTargetBehaviourComponent.class);
+		registerInRegistryVanilla(ENTITY_COMPONENTS, "behavior.move_towards_target", MoveTowardsTargetBehaviourComponent.class);
+		registerInRegistryVanilla(ENTITY_COMPONENTS, "behavior.nearest_attackable_target", NearestAttackableTargetBehaviourComponent.class);
+		registerInRegistryVanilla(ENTITY_COMPONENTS, "behavior.hurt_by_target", HurtByTargetBehaviourComponent.class);
+		registerInRegistryVanilla(ENTITY_COMPONENTS, "behavior.avoid_mob_type", AvoidMobTypeBehaviourComponent.class);
+		registerInRegistryVanilla(ENTITY_COMPONENTS, "behavior.flee_sun", FleeSunBehaviourComponent.class);
+		registerInRegistryVanilla(ENTITY_COMPONENTS, "behavior.open_door", OpenDoorBehaviourComponent.class);
+		registerInRegistryVanilla(ENTITY_COMPONENTS, "behavior.follow_mob", FollowMobBehaviourComponent.class);
+
+		registerInRegistryVanilla(ENTITY_COMPONENTS, "experience_reward", ExperienceRewardComponent.class);
 	}
 
 	private static void registerBedrockBlockEvent() {

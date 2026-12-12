@@ -6,7 +6,6 @@ import io.github.vampirestudios.obsidian.api.obsidian.block.BlockSetType;
 import io.github.vampirestudios.obsidian.registry.ContentRegistries;
 import io.github.vampirestudios.obsidian.utils.AddonFormats;
 import io.github.vampirestudios.obsidian.utils.BasicAddonInfo;
-import net.fabricmc.fabric.api.object.builder.v1.block.type.BlockSetTypeBuilder;
 import net.minecraft.resources.Identifier;
 
 import java.io.File;
@@ -32,7 +31,6 @@ public class BlockSetTypes implements AddonModule {
 			if (blockSetType.id == null)
 				blockSetType.id = Identifier.fromNamespaceAndPath(id.modId(), AddonFormats.baseName(file));
 
-			registerSoundIfNotFound(blockSetType.soundType);
 			registerSoundIfNotFound(blockSetType.doorClose);
 			registerSoundIfNotFound(blockSetType.doorOpen);
 			registerSoundIfNotFound(blockSetType.trapdoorClose);
@@ -43,21 +41,6 @@ public class BlockSetTypes implements AddonModule {
 			registerSoundIfNotFound(blockSetType.buttonClickOn);
 
 			register(ContentRegistries.BLOCK_SET_TYPES, "block_set_types", identifier, blockSetType);
-			new BlockSetTypeBuilder()
-					.openableByHand(blockSetType.canOpenByHand)
-					.openableByWindCharge(blockSetType.canOpenByWindCharge)
-					.buttonActivatedByArrows(blockSetType.canButtonBeActivatedByArrows)
-					.pressurePlateActivationRule(blockSetType.getPressurePlateSensitivity())
-					.soundType(getSoundType(blockSetType.soundType))
-					.doorCloseSound(getSoundEvent(blockSetType.doorClose))
-					.doorOpenSound(getSoundEvent(blockSetType.doorOpen))
-					.trapdoorCloseSound(getSoundEvent(blockSetType.trapdoorClose))
-					.trapdoorOpenSound(getSoundEvent(blockSetType.trapdoorOpen))
-					.pressurePlateClickOffSound(getSoundEvent(blockSetType.pressurePlateClickOff))
-					.pressurePlateClickOnSound(getSoundEvent(blockSetType.pressurePlateClickOn))
-					.buttonClickOffSound(getSoundEvent(blockSetType.buttonClickOff))
-					.buttonClickOnSound(getSoundEvent(blockSetType.buttonClickOn))
-					.register(blockSetType.id);
 		} catch (Exception e) {
 			failedRegistering("block_set_types", file.getName(), e);
 		}

@@ -1,0 +1,6 @@
+{
+  "type": "obsidian:processing",
+  "station": "processing_example:carving_bench",
+  "input": "minecraft:copper_ingot",
+  "result": "minecraft:copper_grate"
+}

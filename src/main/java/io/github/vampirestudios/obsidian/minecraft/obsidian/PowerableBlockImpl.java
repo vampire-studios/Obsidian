@@ -52,8 +52,9 @@ public class PowerableBlockImpl extends BlockImpl {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-		// Always go through super so the on_interact event fires for toggleable blocks too.
+		// Always go through super so locks, seats and on_interact events run first.
 		InteractionResult result = super.useWithoutItem(state, level, pos, player, hit);
+		if (result != InteractionResult.PASS) return result;
 		if (block.information.toggleable) {
 			if (!level.isClientSide()) {
 				level.setBlock(pos, state.cycle(POWERED), 3);

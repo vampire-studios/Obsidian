@@ -1,0 +1,7 @@
+{
+  "type": "obsidian:processing",
+  "station": "processing_example:tagged_bench",
+  "input": "minecraft:copper_ingot",
+  "result": "minecraft:copper_grate",
+  "order": 0
+}

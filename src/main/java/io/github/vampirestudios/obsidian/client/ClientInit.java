@@ -1,54 +1,59 @@
 package io.github.vampirestudios.obsidian.client;
 
+import com.mojang.blaze3d.Blaze3D;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import io.github.vampirestudios.obsidian.Const;
 import io.github.vampirestudios.obsidian.Obsidian;
 import io.github.vampirestudios.obsidian.api.SubItemGroup;
 import io.github.vampirestudios.obsidian.api.nexo.NexoItem;
 import io.github.vampirestudios.obsidian.api.obsidian.ItemGroup;
+import io.github.vampirestudios.obsidian.api.obsidian.PackText;
 import io.github.vampirestudios.obsidian.api.obsidian.block.Block;
 import io.github.vampirestudios.obsidian.api.obsidian.entity.Entity;
 import io.github.vampirestudios.obsidian.api.obsidian.item.*;
 import io.github.vampirestudios.obsidian.api.obsidian.ui.GUI;
 import io.github.vampirestudios.obsidian.client.palette.PaletteTintSource;
-import io.github.vampirestudios.obsidian.client.renderer.RotationBlockRenderer;
-import io.github.vampirestudios.obsidian.client.renderer.DisplayRenderer;
-import io.github.vampirestudios.obsidian.client.renderer.SeatEntityRenderer;
-import io.github.vampirestudios.obsidian.client.screen.ContentPackEditorScreen;
-import io.github.vampirestudios.obsidian.client.screen.PackValidationScreen;
-import io.github.vampirestudios.obsidian.client.screen.ProcessingGuiClient;
-import io.github.vampirestudios.obsidian.client.screen.ProcessingScreen;
-import io.github.vampirestudios.obsidian.minecraft.obsidian.ProcessingMenu;
-import io.github.vampirestudios.obsidian.registry.OMenus;
-import io.github.vampirestudios.obsidian.minecraft.obsidian.DisplayBlockEntity;
-import io.github.vampirestudios.obsidian.minecraft.obsidian.PortalEntity;
-import io.github.vampirestudios.obsidian.minecraft.obsidian.SlottedBlockLogic;
-import io.github.vampirestudios.obsidian.utils.Utils;
-import io.github.vampirestudios.obsidian.registry.OBE;
-import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
+import io.github.vampirestudios.obsidian.client.renderer.*;
+import io.github.vampirestudios.obsidian.client.screen.*;
+import io.github.vampirestudios.obsidian.client.sound.PortalHumSound;
 import io.github.vampirestudios.obsidian.configPack.LegacyObsidianAddonInfo;
 import io.github.vampirestudios.obsidian.configPack.ObsidianAddonInfo;
 import io.github.vampirestudios.obsidian.configPack.ObsidianAddonLoader;
-import io.github.vampirestudios.obsidian.minecraft.DynamicContainer;
 import io.github.vampirestudios.obsidian.minecraft.JsonGui;
-import io.github.vampirestudios.obsidian.api.obsidian.NameInformation;
+import io.github.vampirestudios.obsidian.minecraft.JsonGuiMenu;
+import io.github.vampirestudios.obsidian.minecraft.obsidian.DisplayBlockEntity;
+import io.github.vampirestudios.obsidian.minecraft.obsidian.ItemImpl;
+import io.github.vampirestudios.obsidian.minecraft.obsidian.PortalEntity;
+import io.github.vampirestudios.obsidian.minecraft.obsidian.SlottedBlockLogic;
 import io.github.vampirestudios.obsidian.registry.ContentRegistries;
+import io.github.vampirestudios.obsidian.registry.OBE;
+import io.github.vampirestudios.obsidian.registry.OMenus;
 import io.github.vampirestudios.obsidian.registry.Registries;
 import io.github.vampirestudios.obsidian.threadhandlers.assets_temp.*;
+import io.github.vampirestudios.obsidian.utils.Utils;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.core.WritableRegistry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.vampirestudios.packwright.api.RuntimeResourcePack;
 import net.vampirestudios.packwright.api.SidedPackwrightCallback;
 import net.vampirestudios.packwright.assets.lang.Lang;
@@ -79,7 +84,7 @@ public class ClientInit implements ClientModInitializer {
 		});
 	}
 
-	private static void addTabTranslations(Identifier tabId, NameInformation name) {
+	private static void addTabTranslations(Identifier tabId, PackText name) {
 		if (name == null) return;
 
 		String key = "itemGroup." + tabId.toLanguageKey();
@@ -107,15 +112,24 @@ public class ClientInit implements ClientModInitializer {
 //        ContentPackSyncNetworking.registerClientReceivers();
 
 		PaletteTintSource.register();
+		KeyAbilityClient.register();
+		PackHud.register();
 
-		EntityRenderers.register(Obsidian.SEAT, SeatEntityRenderer::new);
-		EntityRenderers.register(Obsidian.THROWN_KNIFE, ThrownItemRenderer::new);
-		EntityRenderers.register(Obsidian.PROJECTILE, ThrownItemRenderer::new);
-		EntityRenderers.register(Obsidian.PROJECTILE_ARROW, io.github.vampirestudios.obsidian.client.renderer.ProjectileArrowRenderer::new);
-		EntityRenderers.register(Obsidian.PORTAL, io.github.vampirestudios.obsidian.client.renderer.PortalEntityRenderer::new);
-		PortalEntity.onClientOpened(io.github.vampirestudios.obsidian.client.sound.PortalHumSound::start);
+		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Obsidian.SEAT, SeatEntityRenderer::new);
+		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Obsidian.THROWN_KNIFE, ThrownItemRenderer::new);
+		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Obsidian.PROJECTILE, ThrownItemRenderer::new);
+		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Obsidian.PROJECTILE_ARROW, ProjectileArrowRenderer::new);
+		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Obsidian.PORTAL, PortalEntityRenderer::new);
+		PortalEntity.onClientOpened(PortalHumSound::start);
+		ItemImpl.onOpenUrl(url -> {
+			Minecraft mc = Minecraft.getInstance();
+			mc.gui.setScreen(new ConfirmLinkScreen(confirmed -> {
+				if (confirmed) Blaze3D.openUri(url);
+				mc.gui.setScreen(null);
+			}, url, true));
+		});
 
-		BlockEntityRendererRegistry.register(OBE.ROTATION_BLOCK, RotationBlockRenderer::new);
+		BlockEntityRenderers.register(blockEntityRenderers(), OBE.ROTATION_BLOCK, RotationBlockRenderer::new);
 		registerDisplayRenderers();
 		registerProcessingScreens();
 
@@ -133,6 +147,49 @@ public class ClientInit implements ClientModInitializer {
 											new PackValidationScreen(null)));
 									return 1;
 								}))
+						// Obsidian's server-side commands share this name — "palette", "screen" — and the client
+						// dispatcher is tried first, reporting a syntax error rather than passing them on. Anything
+						// the client does not recognise is sent to the server instead, where those live. A literal
+						// above always wins over this, so the client's own subcommands are unaffected.
+						.then(ClientCommands.argument("server_command", StringArgumentType.greedyString())
+								.executes(context -> {
+									ClientPacketListener connection = context.getSource().getClient().getConnection();
+									if (connection == null) return 0;
+									connection.sendCommand("obsidian "
+											+ StringArgumentType.getString(context, "server_command"));
+									return 1;
+								}))
+		));
+
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, _) -> dispatcher.register(
+				ClientCommands.literal("opengui").then(
+						ClientCommands.argument("gui", IdentifierArgument.id())
+								.suggests(new GuiSuggestionProvider())
+								.executes(context -> {
+									Identifier gui = context.getArgument("gui", Identifier.class);
+									if (ContentRegistries.GUIS.containsKey(gui)) {
+										FabricClientCommandSource commandSource = context.getSource();
+										GUI definition = Objects.requireNonNull(ContentRegistries.GUIS.getValue(gui));
+										Inventory inventory = commandSource.getPlayer().getInventory();
+										int slots = definition.slots == null ? 0 : definition.slots.length;
+										// A local preview: the server knows nothing of this menu, so its slots
+										// hold nothing and its buttons do nothing. Opening one for real is the
+										// "open_screen" event action.
+										JsonGuiMenu menu = new JsonGuiMenu(OMenus.JSON_GUI, 0, inventory,
+												new SimpleContainer(Math.max(slots, 1)), definition);
+										Minecraft client = Minecraft.getInstance();
+										// Screens belong to the render thread. The player's own menu is left
+										// alone: this one is not the server's, and menu ids are the server's to
+										// hand out — taking id 0 would send every click to the player's own
+										// inventory. JsonGui sees that and refuses clicks.
+										client.execute(() -> client.gui.setScreen(
+												new JsonGui(menu, inventory, definition.title == null
+														? Component.empty()
+														: Component.literal(definition.title))));
+										return 1;
+									} else return 0;
+								})
+				)
 		));
 
 		ObsidianAddonLoader.OBSIDIAN_ADDONS.forEach(iAddonPack -> {
@@ -143,28 +200,6 @@ public class ClientInit implements ClientModInitializer {
 				ObsidianAddonInfo addonInfo = (ObsidianAddonInfo) iAddonPack.getConfigPackInfo();
 				id = addonInfo.addon.id;
 			}
-
-			ClientCommandRegistrationCallback.EVENT.register((dispatcher, _) -> dispatcher.register(
-					ClientCommands.literal("opengui").then(
-							ClientCommands.argument("gui", IdentifierArgument.id())
-									.suggests(new GuiSuggestionProvider())
-									.executes(context -> {
-										Identifier gui = context.getArgument("gui", Identifier.class);
-										if (ContentRegistries.GUIS.containsKey(gui)) {
-											FabricClientCommandSource commandSource = context.getSource();
-											GUI gui1 = ContentRegistries.GUIS.getValue(gui);
-											DynamicContainer dynamicContainer = new DynamicContainer(0, commandSource.getPlayer().getInventory());
-											dynamicContainer.setGui(gui1);
-											dynamicContainer.setContainerInventory(new SimpleContainer(Objects.requireNonNull(gui1).containerSize));
-											dynamicContainer.setupSlots();
-											Minecraft.getInstance().gui.setScreen(new JsonGui(dynamicContainer, commandSource.getPlayer().getInventory(),
-													Objects.requireNonNull(gui1)
-											));
-											return 1;
-										} else return 0;
-									})
-					)
-			));
 
 			if (!iAddonPack.getConfigPackInfo().hasAssets) {
 				initializeOneTimeClientContent(id);
@@ -185,17 +220,21 @@ public class ClientInit implements ClientModInitializer {
 	}
 
 	/**
-	 * Without a screen for each processing menu type the server opens a menu the client cannot show:
-	 * the station's inventory would be live but invisible.
+	 * Without a screen for each menu type the server opens a menu the client cannot show: the station's or
+	 * container's inventory would be live but invisible.
 	 */
+	@SuppressWarnings("unchecked")
+	private static WritableRegistry<MenuScreens.ScreenConstructor<?, ?>> menuScreens() {
+		return (WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN;
+	}
+
 	private static void registerProcessingScreens() {
-		ProcessingGuiClient.register();
-		// The menu is built by vanilla, so this is where the settings the server sent are handed over.
-		ProcessingMenu.onIncomingGui(ProcessingGuiClient::take);
-		MenuScreens.register(OMenus.PROCESSING_SINGLE, ProcessingScreen::new);
-		MenuScreens.register(OMenus.PROCESSING_DUAL, ProcessingScreen::new);
-		MenuScreens.register(OMenus.PROCESSING_FUEL, ProcessingScreen::new);
-		MenuScreens.register(OMenus.PROCESSING_FUEL_DUAL, ProcessingScreen::new);
+		ObjectiveTrackerHud.register();
+		ClientPlayerState.register();
+		MenuScreens.register(menuScreens(), OMenus.PROCESSING_STATION, ProcessingStationScreen::new);
+		MenuScreens.register(menuScreens(), OMenus.PROCESSING_BENCH, ProcessingBenchScreen::new);
+		MenuScreens.register(menuScreens(), OMenus.STYLED_CONTAINER, StyledContainerScreen::new);
+		MenuScreens.register(menuScreens(), OMenus.JSON_GUI, JsonGui::new);
 	}
 
 	/** Only display blocks draw anything of their own; a station's slots live in its screen. */
@@ -209,22 +248,25 @@ public class ClientInit implements ClientModInitializer {
 			Identifier id = Utils.appendToPath(definition.information.id, "_be");
 			var type = BuiltInRegistries.BLOCK_ENTITY_TYPE.getValue(id);
 			if (type != null) {
-				BlockEntityRendererRegistry.register(
-						(BlockEntityType<DisplayBlockEntity>) type, DisplayRenderer::new);
+				BlockEntityRenderers.register(blockEntityRenderers(), (BlockEntityType<DisplayBlockEntity>) type, DisplayRenderer::new);
 			}
 		}
 	}
 
+	@SuppressWarnings("unchecked")
+	private static WritableRegistry<BlockEntityRendererProvider<?, ?>> blockEntityRenderers() {
+		return (WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER;
+	}
+
 	private static int openInspector(boolean held) {
 		Minecraft client = Minecraft.getInstance();
-		var screen = new io.github.vampirestudios.obsidian.client.screen.PackInspectionScreen(null, held);
+		var screen = new PackInspectionScreen(null, held);
 		client.execute(() -> client.gui.setScreen(screen));
 		return 1;
 	}
 
 	private static int openContentPackEditor() {
 		Minecraft mc = Minecraft.getInstance();
-		// Deferred: the chat screen closes right after the command runs and would otherwise clobber this.
 		mc.execute(() -> mc.gui.setScreen(new ContentPackEditorScreen(null)));
 		return 1;
 	}
@@ -246,44 +288,53 @@ public class ClientInit implements ClientModInitializer {
 
 	private static void generateAssets(String id, RuntimeResourcePack resourcePack, boolean registerBlockColors) {
 		for (Block block : ContentRegistries.BLOCKS)
-			if (block.information.id.getNamespace().equals(id))
-				new BlockInitThread(resourcePack, block, registerBlockColors).run();
+			if (block.information != null && block.information.id != null && block.information.id.getNamespace().equals(id))
+				generateSafely(block.information.id, new BlockInitThread(resourcePack, block, registerBlockColors));
 		for (Item item : ContentRegistries.ITEMS)
-			if (item.information.id.getNamespace().equals(id))
-				new ItemInitThread(resourcePack, item).run();
+			if (item.information != null && item.information.id != null && item.information.id.getNamespace().equals(id))
+				generateSafely(item.information.id, new ItemInitThread(resourcePack, item));
 		for (NexoItem item : ContentRegistries.NEXO_ITEMS)
-			if (item.id.getNamespace().equals(id))
+			if (item.id != null && item.id.getNamespace().equals(id))
 				generateSafely(item.id, new OraxenItemInitThread(resourcePack, item));
 		for (ToolItem item : ContentRegistries.TOOLS)
-			if (item.information.id.getNamespace().equals(id))
-				new ItemInitThread(resourcePack, item).run();
+			if (item.information != null && item.information.id != null && item.information.id.getNamespace().equals(id))
+				generateSafely(item.information.id, new ItemInitThread(resourcePack, item));
 		for (SoundPlayingItem item : ContentRegistries.SOUND_PLAYING_ITEMS)
-			if (item.information.id.getNamespace().equals(id))
-				new ItemInitThread(resourcePack, item).run();
+			if (item.information != null && item.information.id != null && item.information.id.getNamespace().equals(id))
+				generateSafely(item.information.id, new ItemInitThread(resourcePack, item));
 		for (WeaponItem item : ContentRegistries.WEAPONS)
-			if (item.information.id.getNamespace().equals(id))
-				new ItemInitThread(resourcePack, item).run();
+			if (item.information != null && item.information.id != null && item.information.id.getNamespace().equals(id))
+				generateSafely(item.information.id, new ItemInitThread(resourcePack, item));
 		for (RangedWeaponItem item : ContentRegistries.RANGED_WEAPONS)
-			if (item.information.id.getNamespace().equals(id))
-				new ItemInitThread(resourcePack, item).run();
+			if (item.information != null && item.information.id != null && item.information.id.getNamespace().equals(id))
+				generateSafely(item.information.id, new ItemInitThread(resourcePack, item));
 		for (ShieldItem item : ContentRegistries.SHIELDS)
-			if (item.information.id.getNamespace().equals(id))
-				new ItemInitThread(resourcePack, item).run();
+			if (item.information != null && item.information.id != null && item.information.id.getNamespace().equals(id))
+				generateSafely(item.information.id, new ItemInitThread(resourcePack, item));
 		for (FoodItem foodItem : ContentRegistries.FOODS)
-			if (foodItem.information.id.getNamespace().equals(id))
-				new ItemInitThread(resourcePack, foodItem).run();
+			if (foodItem.information != null && foodItem.information.id != null && foodItem.information.id.getNamespace().equals(id))
+				generateSafely(foodItem.information.id, new ItemInitThread(resourcePack, foodItem));
+		for (Cosmetic cosmetic : ContentRegistries.COSMETICS)
+			if (cosmetic.information != null && cosmetic.information.id != null && cosmetic.information.id.getNamespace().equals(id))
+				generateSafely(cosmetic.information.id, new ItemInitThread(resourcePack, cosmetic));
+		for (var projectile : ContentRegistries.PROJECTILES)
+			if (projectile.information != null && projectile.information.id != null && projectile.information.id.getNamespace().equals(id))
+				generateSafely(projectile.information.id, new ItemInitThread(resourcePack, projectile));
 		for (ArmorItem armor : ContentRegistries.ARMORS)
-			if (armor.information.id.getNamespace().equals(id))
+			if (armor.information != null && armor.information.id != null && armor.information.id.getNamespace().equals(id))
 				generateSafely(armor.information.id, new ArmorInitThread(resourcePack, armor));
 		for (Elytra elytra : ContentRegistries.ELYTRAS)
-			if (elytra.information.id.getNamespace().equals(id))
+			if (elytra.information != null && elytra.information.id != null && elytra.information.id.getNamespace().equals(id))
 				generateSafely(elytra.information.id, new ElytraAssetsThread(resourcePack, elytra));
 		generateCreativeTabTranslations(id);
-		translationMap.forEach((modId, modTranslations) -> modTranslations.forEach((languageId, translations) -> {
-			Lang lang = Lang.lang();
-			translations.forEach(lang::entry);
-			resourcePack.addLang(Identifier.fromNamespaceAndPath(modId, languageId), lang);
-		}));
+		Map<String, Map<String, String>> modTranslations = translationMap.get(id);
+		if (modTranslations != null) {
+			modTranslations.forEach((languageId, translations) -> {
+				Lang lang = Lang.lang();
+				translations.forEach(lang::entry);
+				resourcePack.addLang(Identifier.fromNamespaceAndPath(id, languageId), lang);
+			});
+		}
 	}
 
 	private static void initializeOneTimeClientContent(String id) {
@@ -296,9 +347,6 @@ public class ClientInit implements ClientModInitializer {
 		for (SubItemGroup itemGroup : Registries.SUB_ITEM_GROUPS)
 			if (itemGroup.id.getNamespace().equals(id))
 				new SubItemGroupInitThread(itemGroup).run();
-		for (Elytra elytra : ContentRegistries.ELYTRAS)
-			if (elytra.information.id.getNamespace().equals(id))
-				new ElytraInitThread(elytra).run();
 	}
 
 }

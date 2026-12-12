@@ -16,7 +16,7 @@ import net.vampirestudios.packwright.data.loot.Entry;
 import net.vampirestudios.packwright.data.loot.LootFunction;
 import net.vampirestudios.packwright.data.loot.LootTable;
 import net.vampirestudios.packwright.data.loot.Pool;
-import net.vampirestudios.packwright.data.loot.providers.number.NumberProvider;
+import net.vampirestudios.packwright.data.loot.providers.number.ContextIntProvider;
 import net.vampirestudios.packwright.data.predicate.BlockPredicate;
 
 import java.util.ArrayList;
@@ -58,20 +58,26 @@ public final class AddonBlockLoot {
 
 	/** @return how many tables were written for this declaration */
 	private static int generate(RuntimeResourcePack pack, Block block) {
-		DropInformation drops = block.dropInformation;
-		if (drops != null && !drops.generateLootTable) return 0;
+		// A block that declared nothing is the same as one that declared only defaults, so standing in a
+		// default declaration here saves every step below from asking whether there was one.
+		DropInformation drops = block.dropInformation != null ? block.dropInformation : new DropInformation();
 		if (block.information == null || block.information.id == null) return 0;
 
 		Identifier blockId = block.information.id;
+		boolean isSlab = false;
+		try {
+			isSlab = block.getBlockType() == Block.BlockType.SLAB;
+		} catch (IllegalArgumentException ignored) {
+		}
 		// A block pointed at someone else's loot table has nothing of its own to write — and writing at
 		// that key would replace the very table it was pointed at.
-		int written = drops != null && drops.lootTable != null ? 0 : write(pack, blockId, drops, false);
+		int written = (!drops.generateLootTable || drops.lootTable != null) ? 0 : write(pack, blockId, drops, isSlab);
 
 		for (CompanionBlocks.Declared variant : CompanionBlocks.declared(block)) {
 			// A variant pointed at a table of its own is where the game will look instead, and writing
 			// here would replace it; one that asked for no table at all wants to drop nothing.
 			if (!variant.generatesLootTable()) continue;
-			if (drops != null && drops.lootTableFor(variant.type().key) != null) continue;
+			if (drops.lootTableFor(variant.type().key) != null) continue;
 
 			written += write(pack, variant.id(), drops, variant.type() == CompanionBlocks.Type.SLAB);
 		}
@@ -111,16 +117,14 @@ public final class AddonBlockLoot {
 	}
 
 	private static LootTable table(Identifier blockId, DropInformation drops, boolean slab) {
-		boolean declared = drops != null && drops.drops != null && drops.drops.length > 0;
-
-		if (!declared) {
+		if (drops.drops == null || drops.drops.length == 0) {
 			// Dropping itself only works if the block has an item to drop — "has_item": false blocks do not.
 			if (!BuiltInRegistries.ITEM.containsKey(blockId)) return null;
 
 			Pool pool = Pool.of().rolls(1).entry(slab ? slabEntry(blockId) : Entry.item(blockId));
 			// A block that drops itself is the all-or-nothing case; one that drops a quantity carries
 			// explosion decay on the entry instead, which thins the stack rather than losing it outright.
-			if (!slab && (drops == null || drops.survivesExplosion)) pool.condition(Condition.survivesExplosion());
+			if (!slab && drops.survivesExplosion) pool.condition(Condition.survivesExplosion());
 			return LootTable.block().pool(pool);
 		}
 
@@ -186,15 +190,14 @@ public final class AddonBlockLoot {
 
 		List<LootFunction> modifiers = new ArrayList<>();
 
-		DropInformation.Count count = drop.getCount();
+		DropInformation.Count count = drop.count;
 		if (count != null) {
 			modifiers.add(LootFunction.setCount(count.fixed()
-					? NumberProvider.constant(count.min())
-					: NumberProvider.uniform(count.min(), count.max())));
+					? ContextIntProvider.constant(count.min())
+					: ContextIntProvider.uniform(count.min(), count.max())));
 		}
 
-		DropInformation.Fortune fortune = drop.getFortune();
-		if (fortune != null) modifiers.add(bonus(fortune));
+		if (drop.fortune != null) modifiers.add(bonus(drop.fortune));
 
 		if (survivesExplosion) modifiers.add(LootFunction.explosionDecay());
 
@@ -220,7 +223,7 @@ public final class AddonBlockLoot {
 
 	/** Vanilla's slab table: two items when the block broken was a double slab, one otherwise. */
 	private static Entry slabEntry(Identifier blockId) {
-		LootFunction doubled = LootFunction.setCount(NumberProvider.constant(2))
+		LootFunction doubled = LootFunction.setCount(ContextIntProvider.constant(2))
 				.condition(Condition.matchBlock(BlockPredicate.of()
 						.blocks(blockId)
 						.state("type", "double")));

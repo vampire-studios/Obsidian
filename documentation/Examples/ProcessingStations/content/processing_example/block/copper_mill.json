@@ -1,0 +1,32 @@
+{
+  "information": { "name": "Example Copper Mill" },
+  "behaviour": {
+    "processing": {
+      "type": "stonecutter",
+      "recipes": [
+        {
+          "id": "grate",
+          "input": "minecraft:copper_ingot",
+          "result": "minecraft:copper_grate",
+          "ticks": 40
+        },
+        {
+          "id": "bulb",
+          "input": { "id": "minecraft:copper_ingot", "count": 3 },
+          "result": "minecraft:copper_bulb",
+          "ticks": 80
+        },
+        {
+          "id": "block",
+          "input": { "id": "minecraft:copper_ingot", "count": 9 },
+          "result": "minecraft:copper_block",
+          "ticks": 200
+        }
+      ],
+      "working_sound": "minecraft:block.stonecutter.use",
+      "sound_interval": 40,
+      "gui": { "recipe_book": false }
+    }
+  },
+  "rendering": { "model": "minecraft:block/blast_furnace" }
+}

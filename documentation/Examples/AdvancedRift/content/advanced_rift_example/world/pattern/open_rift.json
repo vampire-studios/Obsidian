@@ -17,7 +17,7 @@
     {
       "key": "a",
       "slot": 0,
-      "item": "advanced_rift_example:rift_core",
+      "id": "advanced_rift_example:rift_core",
       "consume": true
     }
   ],

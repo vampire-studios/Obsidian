@@ -5,9 +5,13 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import io.github.vampirestudios.obsidian.registry.OItemComponents;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
@@ -68,23 +72,71 @@ public final class BundleContents implements TooltipComponent {
 	static Fraction getWeight(ItemStack itemStack) {
 		BundleContents bundleContents = itemStack.get(OItemComponents.BUNDLE_CONTENTS);
 		if (bundleContents != null) {
-			return BUNDLE_IN_BUNDLE_WEIGHT.add(bundleContents.weight());
-		} else {
-			List<BeehiveBlockEntity.Occupant> list = itemStack.getOrDefault(DataComponents.BEES, Bees.EMPTY).bees();
-			return !list.isEmpty() ? Fraction.ONE : Fraction.getFraction(1, itemStack.getMaxStackSize());
+			StorageItemComponent nestedStorage = itemStack.getOrDefault(OItemComponents.STORAGE_ITEM, StorageItemComponent.DEFAULT);
+			Fraction baseWeight = Fraction.getFraction(Math.max(0, nestedStorage.weightInStorageItem()), 64);
+			return baseWeight.add(bundleContents.weight());
 		}
+		net.minecraft.world.item.component.BundleContents vanillaBundle = itemStack.get(DataComponents.BUNDLE_CONTENTS);
+		if (vanillaBundle != null) {
+			return BUNDLE_IN_BUNDLE_WEIGHT.add(vanillaBundle.weight().result().orElse(Fraction.ZERO));
+		}
+		List<BeehiveBlockEntity.Occupant> list = itemStack.getOrDefault(DataComponents.BEES, Bees.EMPTY).bees();
+		return !list.isEmpty() ? Fraction.ONE : Fraction.getFraction(1, itemStack.getMaxStackSize());
 	}
 
 	public static boolean canItemBeInBundle(ItemStack itemStack) {
-		return !itemStack.isEmpty() && itemStack.getItem().canFitInsideContainerItems();
+		return canItemBeInBundle(itemStack, StorageItemComponent.DEFAULT);
+	}
+
+	public static boolean canItemBeInBundle(ItemStack itemStack, StorageItemComponent storage) {
+		if (itemStack.isEmpty() || !itemStack.getItem().canFitInsideContainerItems()) {
+			return false;
+		}
+		if (storage == null) return true;
+
+		if (!storage.allowNestedStorageItem()
+				&& (itemStack.has(OItemComponents.BUNDLE_CONTENTS)
+				|| itemStack.has(DataComponents.BUNDLE_CONTENTS)
+				|| itemStack.has(OItemComponents.STORAGE_ITEM))) {
+			return false;
+		}
+
+		if (storage.bannedItems() != null && !storage.bannedItems().isEmpty()) {
+			Identifier itemId = BuiltInRegistries.ITEM.getKey(itemStack.getItem());
+			for (String entry : storage.bannedItems()) {
+				if (entry == null || entry.isBlank()) continue;
+				if (entry.startsWith("#")) {
+					Identifier tagId = Identifier.tryParse(entry.substring(1));
+					if (tagId != null && itemStack.is(TagKey.create(Registries.ITEM, tagId))) {
+						return false;
+					}
+				} else {
+					Identifier bannedId = Identifier.tryParse(entry);
+					if (bannedId != null && bannedId.equals(itemId)) {
+						return false;
+					}
+				}
+			}
+		}
+		return true;
+	}
+
+	public static Fraction maxWeightOf(StorageItemComponent storage) {
+		int limit = storage != null ? Math.max(1, storage.maxWeightLimit()) : 64;
+		return Fraction.getFraction(limit, 64);
 	}
 
 	public int getNumberOfItemsToShow() {
+		return getNumberOfItemsToShow(BundleInteraction.DEFAULT.numViewableSlots());
+	}
+
+	public int getNumberOfItemsToShow(int numViewableSlots) {
+		int maxSlots = Math.max(1, numViewableSlots);
 		int i = this.size();
-		int j = i > 12 ? 11 : 12;
+		int j = i > maxSlots ? Math.max(1, maxSlots - 1) : maxSlots;
 		int k = i % 4;
 		int l = k == 0 ? 0 : 4 - k;
-		return Math.min(i, j - l);
+		return Math.min(i, Math.max(1, j - l));
 	}
 
 	public ItemStack getItemUnsafe(int i) {
@@ -143,11 +195,19 @@ public final class BundleContents implements TooltipComponent {
 
 	public static class Mutable {
 		private final List<ItemStack> items;
+		private final StorageItemComponent storage;
+		private final Fraction maxWeight;
 		private Fraction weight;
 		private int selectedItem;
 
 		public Mutable(BundleContents bundleContents) {
-			this.items = new ArrayList(bundleContents.items);
+			this(bundleContents, StorageItemComponent.DEFAULT);
+		}
+
+		public Mutable(BundleContents bundleContents, StorageItemComponent storage) {
+			this.items = new ArrayList<>(bundleContents.items);
+			this.storage = storage != null ? storage : StorageItemComponent.DEFAULT;
+			this.maxWeight = BundleContents.maxWeightOf(this.storage);
 			this.weight = bundleContents.weight;
 			this.selectedItem = bundleContents.selectedItem;
 		}
@@ -174,38 +234,42 @@ public final class BundleContents implements TooltipComponent {
 		}
 
 		private int getMaxAmountToAdd(ItemStack itemStack) {
-			Fraction fraction = Fraction.ONE.subtract(this.weight);
-			return Math.max(fraction.divideBy(BundleContents.getWeight(itemStack)).intValue(), 0);
+			Fraction remaining = this.maxWeight.subtract(this.weight);
+			if (remaining.compareTo(Fraction.ZERO) <= 0) return 0;
+			Fraction itemWeight = BundleContents.getWeight(itemStack);
+			if (itemWeight.compareTo(Fraction.ZERO) <= 0) return itemStack.getCount();
+			return Math.max(remaining.divideBy(itemWeight).intValue(), 0);
 		}
 
 		public int tryInsert(ItemStack itemStack) {
-			if (!BundleContents.canItemBeInBundle(itemStack)) {
+			if (!BundleContents.canItemBeInBundle(itemStack, this.storage)) {
 				return 0;
-			} else {
-				int i = Math.min(itemStack.getCount(), this.getMaxAmountToAdd(itemStack));
-				if (i == 0) {
-					return 0;
-				} else {
-					this.weight = this.weight.add(BundleContents.getWeight(itemStack).multiplyBy(Fraction.getFraction(i, 1)));
-					int j = this.findStackIndex(itemStack);
-					if (j != -1) {
-						ItemStack itemStack2 = (ItemStack) this.items.remove(j);
-						ItemStack itemStack3 = itemStack2.copyWithCount(itemStack2.getCount() + i);
-						itemStack.shrink(i);
-						this.items.add(0, itemStack3);
-					} else {
-						this.items.add(0, itemStack.split(i));
-					}
-
-					return i;
-				}
 			}
+			int existingIndex = this.findStackIndex(itemStack);
+			if (existingIndex == -1 && this.items.size() >= Math.max(1, this.storage.maxSlots())) {
+				return 0;
+			}
+			int i = Math.min(itemStack.getCount(), this.getMaxAmountToAdd(itemStack));
+			if (i == 0) {
+				return 0;
+			}
+			this.weight = this.weight.add(BundleContents.getWeight(itemStack).multiplyBy(Fraction.getFraction(i, 1)));
+			if (existingIndex != -1) {
+				ItemStack itemStack2 = this.items.remove(existingIndex);
+				ItemStack itemStack3 = itemStack2.copyWithCount(itemStack2.getCount() + i);
+				itemStack.shrink(i);
+				this.items.add(0, itemStack3);
+			} else {
+				this.items.add(0, itemStack.split(i));
+			}
+
+			return i;
 		}
 
 		public int tryTransfer(Slot slot, Player player) {
 			ItemStack itemStack = slot.getItem();
 			int i = this.getMaxAmountToAdd(itemStack);
-			return BundleContents.canItemBeInBundle(itemStack) ? this.tryInsert(slot.safeTake(itemStack.getCount(), i, player)) : 0;
+			return BundleContents.canItemBeInBundle(itemStack, this.storage) ? this.tryInsert(slot.safeTake(itemStack.getCount(), i, player)) : 0;
 		}
 
 		public void toggleSelectedItem(int i) {

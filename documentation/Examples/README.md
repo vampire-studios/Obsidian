@@ -9,10 +9,11 @@ Choose a small pack to learn one format, or a larger pack to follow a complete g
 | [Workshop Objectives](./WorkshopObjectives/README.md) | Small: 4 definitions | Four cooperative objectives, ritual previews and a hopper-fed mixer with redstone control. |
 | [Ember Foundry](./EmberFoundry/README.md) | Large: 21 definitions | Seven stations, nine materials/trophies, and a commissioning offering. |
 | [Watchtower Defense](./WatchtowerDefense/README.md) | Large: 17 definitions | Three encounters, a protected villager, a named captain, rewards, and supplies. |
-| [Processing Stations](./ProcessingStations/README.md) | Focused reference | Individual station types and a display altar. |
+| [Processing Stations](./ProcessingStations/README.md) | Focused reference | Individual station types, a player-picked carving bench, and a display altar. |
 | [World Events](./WorldEvents/README.md) | Focused reference | A basic staged wave event. |
 | [Advanced Rift](./AdvancedRift/README.md) | Combined reference | Processing, offerings, staged combat, and portal stability. |
 | [Portal Variants](./PortalVariants/README.md) | Focused reference | Different destinations and travel settings. |
+| [Arcane Trials](./ArcaneTrials/README.md) | Medium: 16 definitions | A mana bar, two key-bound abilities, a ranged mob, a two-phase boss and an NPC. Not yet run in game. |
 
 ## Install the five new packs
 

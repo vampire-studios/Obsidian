@@ -7,7 +7,8 @@ import io.github.vampirestudios.obsidian.api.obsidian.palette.PaletteResolver;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.color.item.ItemTintSource;
-import net.minecraft.client.color.item.ItemTintSources;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ExtraCodecs;
@@ -40,10 +41,9 @@ public record PaletteTintSource(String channel, Optional<Identifier> channels, i
 
 	/**
 	 * Teaches the vanilla item model parser about {@code "type": "obsidian:palette"}.
-	 * Touching {@link ItemTintSources} first runs its own bootstrap, so vanilla types stay intact.
 	 */
 	public static void register() {
-		ItemTintSources.ID_MAPPER.put(ID, MAP_CODEC);
+		Registry.register(BuiltInClientRegistries.ITEM_TINT_SOURCE_TYPE, ID, MAP_CODEC);
 	}
 
 	@Override

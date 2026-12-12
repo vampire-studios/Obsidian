@@ -19,7 +19,7 @@ import java.util.Map;
 public class Pattern {
 
 	public transient Identifier id;
-	public io.github.vampirestudios.obsidian.api.obsidian.NameInformation name;
+	public io.github.vampirestudios.obsidian.api.obsidian.PackText name;
 	/** Emit a short marker at problem cells when giving feedback. */
 	@SerializedName("feedback_particles")
 	public boolean feedbackParticles = false;

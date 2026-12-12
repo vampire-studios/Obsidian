@@ -176,7 +176,7 @@ working bush.
 |-------------------|------------------------------------------|--------------------------------------------------------------------------|
 | `max_age`         | `3`                                      | The last growth stage, 1–7.                                              |
 | `ripe_age`        | `2`                                      | The first stage that can be picked. Below it the bush is bare.           |
-| `berry`           | the bush's own item                      | What picking gives.                                                      |
+| `berry`           | the bush's own item                      | What picking gives: an [item stack](./ItemStack.md), whose own `count` is ignored. |
 | `min_berries`     | `1`                                      | Fewest berries one picking gives.                                        |
 | `max_berries`     | `2`                                      | Most berries one picking gives.                                          |
 | `bonus_when_ripe` | `1`                                      | Extra berries when the bush is fully grown, not merely ripe.             |

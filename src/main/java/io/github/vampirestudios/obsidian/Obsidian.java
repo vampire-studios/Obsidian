@@ -1,8 +1,5 @@
 package io.github.vampirestudios.obsidian;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonNull;
-import com.google.gson.JsonPrimitive;
 import io.github.vampirestudios.obsidian.addon_modules.*;
 import io.github.vampirestudios.obsidian.addon_modules.crucible.*;
 import io.github.vampirestudios.obsidian.addon_modules.nexo.NexoItems;
@@ -15,32 +12,35 @@ import io.github.vampirestudios.obsidian.api.crucible.skills.effects.AnimationMa
 import io.github.vampirestudios.obsidian.api.events.PlayerPickupItemCallback;
 import io.github.vampirestudios.obsidian.api.obsidian.block.AdditionalBlockInformation;
 import io.github.vampirestudios.obsidian.api.obsidian.block.Block;
+import io.github.vampirestudios.obsidian.api.obsidian.block.ProcessingPreset;
+import io.github.vampirestudios.obsidian.api.obsidian.palette.PaletteApplication;
+import io.github.vampirestudios.obsidian.api.obsidian.palette.PaletteCommand;
+import io.github.vampirestudios.obsidian.api.obsidian.screen.ScreenStylePreset;
 import io.github.vampirestudios.obsidian.configPack.AddonPacks;
 import io.github.vampirestudios.obsidian.configPack.BedrockAddonLoader;
 import io.github.vampirestudios.obsidian.configPack.ObsidianAddonLoader;
-import io.github.vampirestudios.obsidian.minecraft.DynamicContainer;
-import io.github.vampirestudios.obsidian.minecraft.obsidian.EntityImpl;
-import io.github.vampirestudios.obsidian.minecraft.obsidian.ArrowEntityImpl;
-import io.github.vampirestudios.obsidian.minecraft.obsidian.ProjectileEntityImpl;
-import io.github.vampirestudios.obsidian.minecraft.obsidian.ItemImpl;
-import io.github.vampirestudios.obsidian.minecraft.obsidian.SeatEntity;
-import io.github.vampirestudios.obsidian.minecraft.obsidian.WorldEventManager;
-import io.github.vampirestudios.obsidian.minecraft.obsidian.PortalEntity;
-import io.github.vampirestudios.obsidian.minecraft.obsidian.PortalStabilityManager;
-import io.github.vampirestudios.obsidian.minecraft.obsidian.ThrownKnifeEntity;
-import io.github.vampirestudios.obsidian.network.ProcessingGuiPayload;
-import io.github.vampirestudios.obsidian.registry.*;
 import io.github.vampirestudios.obsidian.data.AddonBlockLoot;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import io.github.vampirestudios.obsidian.data.AddonBlockSoundSets;
 import io.github.vampirestudios.obsidian.data.AddonBlockTags;
+import io.github.vampirestudios.obsidian.minecraft.DynamicContainer;
+import io.github.vampirestudios.obsidian.minecraft.JsonGuiCommand;
+import io.github.vampirestudios.obsidian.minecraft.JsonGuis;
+import io.github.vampirestudios.obsidian.minecraft.obsidian.*;
+import io.github.vampirestudios.obsidian.network.GuiClickPayload;
+import io.github.vampirestudios.obsidian.network.ObjectiveTrackerPayload;
+import io.github.vampirestudios.obsidian.network.PlayerStatePayload;
+import io.github.vampirestudios.obsidian.api.PlayerState;
+import io.github.vampirestudios.obsidian.registry.*;
 import io.github.vampirestudios.obsidian.villager.AddonJobSites;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.item.v1.DefaultItemComponentEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
@@ -68,7 +68,6 @@ import org.apache.logging.log4j.Logger;
 import org.quiltmc.qsl.registry.attachment.api.RegistryEntryAttachment;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -147,18 +146,6 @@ public class Obsidian implements ModInitializer {
 		Registry.register(registry, name, idk);
 	}
 
-	private static <T> T lookupDeserialize(String s, Registry<T> registry) {
-		return registry.getValue(Identifier.tryParse(s));
-	}
-
-	private static <T, U extends T> JsonElement lookupSerialize(T t, Registry<U> registry) {
-		@SuppressWarnings("unchecked")
-		Identifier id = registry.getKey((U) t);
-		if (id == null) return JsonNull.INSTANCE;
-		return new JsonPrimitive(id.toString());
-	}
-
-
 	public final static MenuType<DynamicContainer> DYNAMIC_CONTAINER = Registry.register(
 			BuiltInRegistries.MENU,
 			Obsidian.id("dynamic_container"),
@@ -168,14 +155,23 @@ public class Obsidian implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		LOGGER.info(String.format("You're now running Obsidian v%s for %s", Const.MOD_VERSION, SharedConstants.getCurrentVersion().name()));
+		io.github.vampirestudios.obsidian.minecraft.ModIdArgument.register();
 
 		ServerLifecycleEvents.SERVER_STARTING.register(server -> SERVER = server);
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> SERVER = null);
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			SERVER = null;
+			io.github.vampirestudios.obsidian.minecraft.obsidian.ProcessingRecipeIndex.clear();
+		});
 		ServerTickEvents.START_SERVER_TICK.register(server -> AnimationManager.getInstance().onTick());
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			WorldEventManager.tick(server);
 			PortalStabilityManager.tick(server);
+			EventActionHandler.tick(server);
+			GlobalTriggers.tick(server);
 		});
+		GlobalTriggers.register();
+		KeyAbilities.register();
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> EventActionHandler.clearPending());
 		WorldEventManager.registerInteractions();
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> WorldEventManager.clear());
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> PortalStabilityManager.clear());
@@ -189,12 +185,25 @@ public class Obsidian implements ModInitializer {
 		OEntityTags.init();
 		OStructurePieceTypes.init();
 		OItemComponents.init();
-		io.github.vampirestudios.obsidian.api.obsidian.palette.PaletteCommand.register();
-		io.github.vampirestudios.obsidian.api.obsidian.palette.PaletteApplication.register();
+		PaletteCommand.register();
+		JsonGuiCommand.register();
+		PaletteApplication.register();
 		new BaseGson();
 		OMenus.init();
-		// Registered on both sides: the client has to know the type to decode it.
-		PayloadTypeRegistry.clientboundPlay().register(ProcessingGuiPayload.TYPE, ProcessingGuiPayload.CODEC);
+		ProcessingRecipes.register();
+		// Before any addon loads, so a pack's station can name a built-in preset and a pack's own preset
+		// can name one as its parent.
+		ProcessingPreset.registerBuiltIns();
+		ScreenStylePreset.registerBuiltIns();
+		PayloadTypeRegistry.clientboundPlay().register(ObjectiveTrackerPayload.TYPE, ObjectiveTrackerPayload.CODEC);
+		// A pack-defined screen's buttons: the click names a widget, and the server runs that screen's actions.
+		PayloadTypeRegistry.serverboundPlay().register(GuiClickPayload.TYPE, GuiClickPayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(GuiClickPayload.TYPE,
+				(payload, context) -> context.server().execute(() -> JsonGuis.clicked(context.player(), payload))
+		);
+		ObjectiveTracker.register();
+		PayloadTypeRegistry.clientboundPlay().register(PlayerStatePayload.TYPE, PlayerStatePayload.CODEC);
+		PlayerState.register();
 
 		SkillManager manager = SkillManager.getInstance();
 		CrucibleEvents.bootstrap(manager);
@@ -212,6 +221,10 @@ public class Obsidian implements ModInitializer {
 		registerInRegistry(Registries.ADDON_MODULE_REGISTRY, "item_template", new ItemTemplates());
 		registerInRegistry(Registries.ADDON_MODULE_REGISTRY, "block_template", new BlockTemplates());
 		registerInRegistry(Registries.ADDON_MODULE_REGISTRY, "tiers", new Tiers());
+		// Before blocks, so a station can name a recipe from any pack the way it names properties.
+		registerInRegistry(Registries.ADDON_MODULE_REGISTRY, "processing_preset", new ProcessingPresets());
+		registerInRegistry(Registries.ADDON_MODULE_REGISTRY, "screen_style", new ScreenStyles());
+		registerInRegistry(Registries.ADDON_MODULE_REGISTRY, "processing_recipe", new ProcessingRecipeEntries());
 		registerInRegistry(Registries.ADDON_MODULE_REGISTRY, "blocks", new Blocks());
 		registerInRegistry(Registries.ADDON_MODULE_REGISTRY, "fluids", new Fluids());
 		registerInRegistry(Registries.ADDON_MODULE_REGISTRY, "cauldron_types", new CauldronTypes());
@@ -248,6 +261,9 @@ public class Obsidian implements ModInitializer {
 		registerInRegistry(Registries.ADDON_MODULE_REGISTRY, "portals", new Portals());
 		registerInRegistry(Registries.ADDON_MODULE_REGISTRY, "patterns", new Patterns());
 		registerInRegistry(Registries.ADDON_MODULE_REGISTRY, "world_events", new WorldEvents());
+		registerInRegistry(Registries.ADDON_MODULE_REGISTRY, "triggers", new Triggers());
+		registerInRegistry(Registries.ADDON_MODULE_REGISTRY, "key_bindings", new KeyBindings());
+		registerInRegistry(Registries.ADDON_MODULE_REGISTRY, "huds", new Huds());
 		registerInRegistry(Registries.ADDON_MODULE_REGISTRY, "shields", new Shields());
 		registerInRegistry(Registries.ADDON_MODULE_REGISTRY, "food_components", new FoodComponents());
 		registerInRegistry(Registries.ADDON_MODULE_REGISTRY, "food", new Food());
@@ -276,6 +292,7 @@ public class Obsidian implements ModInitializer {
 		AddonJobSites.register();
 		AddonBlockLoot.register();
 		AddonBlockTags.register();
+		AddonBlockSoundSets.register();
 
 		registerBlockConversions();
 		EquipmentEvents.register();

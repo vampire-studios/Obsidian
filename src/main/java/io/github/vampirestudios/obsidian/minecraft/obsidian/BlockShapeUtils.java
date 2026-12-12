@@ -1,13 +1,20 @@
 package io.github.vampirestudios.obsidian.minecraft.obsidian;
 
+import io.github.vampirestudios.obsidian.Obsidian;
 import io.github.vampirestudios.obsidian.api.obsidian.TextureAndModelInformation;
 import io.github.vampirestudios.obsidian.api.obsidian.block.BlockInformation;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jspecify.annotations.Nullable;
+
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.function.Function;
 
 /** Shape helpers shared by the block implementations, which each extend a different vanilla block. */
 public final class BlockShapeUtils {
@@ -111,8 +118,23 @@ public final class BlockShapeUtils {
 		return null;
 	}
 
+	/** Precomputes a shape for every possible state once at construction time for allocation-free lookups. */
+	public static Map<BlockState, VoxelShape> cacheShapes(StateDefinition<Block, BlockState> stateDefinition,
+	                                                      Function<BlockState, VoxelShape> resolver) {
+		Map<BlockState, VoxelShape> cache = new IdentityHashMap<>(stateDefinition.getPossibleStates().size());
+		for (BlockState state : stateDefinition.getPossibleStates()) {
+			cache.put(state, resolver.apply(state));
+		}
+		return cache;
+	}
+
 	/** One box in model space, 0–16 per axis. */
 	public static VoxelShape box(float[] b) {
+		if (b == null || b.length < 6) {
+			Obsidian.LOGGER.warn("[Obsidian] Block shape box needs 6 coordinates, got {}; falling back to full block.",
+					b == null ? "null" : b.length);
+			return Shapes.block();
+		}
 		return Block.box(b[0], b[1], b[2], b[3], b[4], b[5]);
 	}
 

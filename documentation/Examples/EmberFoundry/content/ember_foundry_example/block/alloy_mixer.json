@@ -1,5 +1,4 @@
 {
-  "block_type": "block",
   "information": {
     "name": "Alloy Mixer",
     "item_properties": {
@@ -14,42 +13,23 @@
   },
   "behaviour": {
     "processing": {
-      "type": "MIXER",
+      "type": "processor",
+      "input_slots": 2,
       "recipes": [
         {
           "id": "blend_alloy",
           "inputs": [
-            {
-              "item": "ember_foundry_example:refined_copper",
-              "count": 3
-            },
-            {
-              "item": "minecraft:iron_ingot"
-            }
+            { "id": "ember_foundry_example:refined_copper", "count": 3 },
+            "minecraft:iron_ingot"
           ],
-          "output": {
-            "item": "ember_foundry_example:alloy_blend",
-            "count": 4
-          },
-          "ticks": 200,
-          "experience": 0
+          "result": { "id": "ember_foundry_example:alloy_blend", "count": 4 },
+          "ticks": 200
         },
         {
           "id": "wind_coil",
-          "inputs": [
-            {
-              "item": "ember_foundry_example:ember_alloy"
-            },
-            {
-              "item": "minecraft:redstone"
-            }
-          ],
-          "output": {
-            "item": "ember_foundry_example:conductor_coil",
-            "count": 1
-          },
-          "ticks": 120,
-          "experience": 0
+          "inputs": ["ember_foundry_example:ember_alloy", "minecraft:redstone"],
+          "result": "ember_foundry_example:conductor_coil",
+          "ticks": 120
         }
       ]
     }

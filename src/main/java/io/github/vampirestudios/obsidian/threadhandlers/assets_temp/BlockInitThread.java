@@ -1,8 +1,7 @@
 package io.github.vampirestudios.obsidian.threadhandlers.assets_temp;
 
 import com.google.gson.JsonElement;
-import io.github.vampirestudios.obsidian.api.obsidian.NameInformation;
-import io.github.vampirestudios.obsidian.api.obsidian.SpecialText;
+import io.github.vampirestudios.obsidian.api.obsidian.PackText;
 import io.github.vampirestudios.obsidian.api.obsidian.TextureAndModelInformation;
 import io.github.vampirestudios.obsidian.api.obsidian.block.Block;
 import io.github.vampirestudios.obsidian.api.obsidian.block.CompanionBlocks;
@@ -67,7 +66,7 @@ public class BlockInitThread implements Runnable {
 		Identifier id = variant.id();
 		String key = "block." + id.getNamespace() + "." + id.getPath();
 
-		NameInformation name = variant.options().name;
+		PackText name = variant.options().name;
 		if (name != null && name.translations != null && !name.translations.isEmpty()) {
 			name.translations.forEach((languageId, text) ->
 					ClientInit.addTranslation(id.getNamespace(), languageId, key, text));
@@ -89,7 +88,7 @@ public class BlockInitThread implements Runnable {
 	@Override
 	public void run() {
 		try {
-			NameInformation nameInformation = block.information.name;
+			PackText nameInformation = block.information.name;
 			Identifier blockId = block.information.id;
 			Map<String, String> translated = nameInformation.translations;
 			if (translated != null) {
@@ -99,7 +98,7 @@ public class BlockInitThread implements Runnable {
 				translation(translated, blockId, "", "");
 			}
 			if (block.lore != null) {
-				for (SpecialText lore : block.lore) {
+				for (PackText lore : block.lore) {
 					if (lore.textType != null && lore.textType.equals("translatable")) {
 						lore.translations.forEach((languageId, name) -> ClientInit.addTranslation(
 								blockId.getNamespace(), languageId, lore.text, name
@@ -297,7 +296,9 @@ public class BlockInitThread implements Runnable {
 				}), registeredBlock);
 			}
 		} catch (Exception e) {
-			e.printStackTrace();
+			// Through the log rather than stderr, and naming the block, so latest.log says which pack's block failed.
+			io.github.vampirestudios.obsidian.Obsidian.LOGGER.error("[Obsidian] Could not generate the assets of block {}",
+					block.information == null ? "(unnamed)" : block.information.id, e);
 		}
 	}
 

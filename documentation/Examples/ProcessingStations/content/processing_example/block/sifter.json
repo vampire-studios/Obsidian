@@ -1,0 +1,31 @@
+{
+  "information": { "name": "Example Sifter" },
+  "behaviour": {
+    "processing": {
+      "type": "processor",
+      "output_slots": 3,
+      "recipes": [
+        {
+          "id": "sift_gravel",
+          "input": { "id": "minecraft:gravel", "count": 2 },
+          "results": [
+            "minecraft:sand",
+            { "id": "minecraft:flint", "chance": 0.5 },
+            { "id": "minecraft:iron_nugget", "count": 2, "chance": 0.1 }
+          ],
+          "ticks": 120
+        },
+        {
+          "id": "sift_dirt",
+          "input": "minecraft:dirt",
+          "results": [
+            { "id": "minecraft:clay_ball", "count": 2 },
+            { "id": "minecraft:wheat_seeds", "chance": 0.25 }
+          ],
+          "ticks": 100
+        }
+      ]
+    }
+  },
+  "rendering": { "model": "minecraft:block/composter" }
+}

@@ -12,7 +12,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
+import com.mojang.blaze3d.Blaze3D;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -141,8 +141,8 @@ public class PackValidationScreen extends Screen {
 		for (int row = 0; row < rows.size(); row++) {
 			Button button = rows.get(row);
 			int index = page * pageSize + row;
-			button.visible = index < filtered.size();
-			if (button.visible) {
+			button.setVisible(index < filtered.size());
+			if (button.isVisible()) {
 				var issue = filtered.get(index);
 				String label = Component.translatable("gui.obsidian.validation.row",
 						severity(issue.severity()), issue.file().getFileName().toString(), issue.message()).getString();
@@ -171,13 +171,13 @@ public class PackValidationScreen extends Screen {
 	private void open(int row) {
 		int index = page * pageSize + row;
 		if (index < filtered.size()) {
-			Util.getPlatform().openPath(filtered.get(index).file());
+			Blaze3D.openPath(filtered.get(index).file());
 		}
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
 		graphics.centeredText(font, title, width / 2, 13, 0xFFFFFFFF);
 		Component status;
 		if (scanning) {

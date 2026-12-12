@@ -26,6 +26,9 @@ public class Guis implements AddonModule {
 				fileId = Identifier.fromNamespaceAndPath(id.modId(), AddonFormats.baseName(file));
 				gui.id = fileId;
 			}
+			// Reports a style that names no preset, or one that places something off the screen, as the pack loads
+			// rather than when the screen is opened.
+			gui.resolvedStyle();
 			register(ContentRegistries.GUIS, "gui", fileId, gui);
 		} catch (Exception e) {
 			failedRegistering("gui", Identifier.fromNamespaceAndPath(id.modId(), AddonFormats.baseName(file)), e);

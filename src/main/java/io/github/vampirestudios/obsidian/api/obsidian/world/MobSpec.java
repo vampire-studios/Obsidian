@@ -1,7 +1,8 @@
 package io.github.vampirestudios.obsidian.api.obsidian.world;
 
 import com.google.gson.annotations.SerializedName;
-import io.github.vampirestudios.obsidian.api.obsidian.NameInformation;
+import io.github.vampirestudios.obsidian.api.obsidian.ItemStackSpec;
+import io.github.vampirestudios.obsidian.api.obsidian.PackText;
 import io.github.vampirestudios.obsidian.api.obsidian.potion.EffectInstance;
 import net.minecraft.resources.Identifier;
 
@@ -22,7 +23,7 @@ public class MobSpec {
 	public Identifier entity;
 
 	/** A name shown above the mob. */
-	public NameInformation name;
+	public PackText name;
 
 	/** Whether the name is always visible rather than only when looked at. */
 	@SerializedName("name_visible")
@@ -30,9 +31,9 @@ public class MobSpec {
 
 	/**
 	 * What the mob is wearing and holding, keyed by slot: {@code head}, {@code chest}, {@code legs},
-	 * {@code feet}, {@code mainhand}, {@code offhand}.
+	 * {@code feet}, {@code mainhand}, {@code offhand}. Each is an item stack, so it can carry enchantments.
 	 */
-	public Map<String, Identifier> equipment = new HashMap<>();
+	public Map<String, ItemStackSpec> equipment = new HashMap<>();
 
 	/**
 	 * Attribute base values, keyed by attribute id — {@code minecraft:max_health},

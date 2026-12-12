@@ -24,14 +24,15 @@ public class RapierItemImpl extends ItemImpl {
 	@Override
 	public void hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
 		super.hurtEnemy(stack, target, attacker);
-		if (!(attacker instanceof Player player)) return;
+		if (!(attacker instanceof Player player) || target.level().isClientSide() || !target.isAlive()) return;
 
 		WeaponItem weapon = weapon();
 		if (weapon.armor_pierce > 0) {
 			float armor = (float) target.getAttributeValue(Attributes.ARMOR);
 			float pierceDamage = armor * weapon.armor_pierce;
 			if (pierceDamage > 0) {
-				target.hurt(player.damageSources().playerAttack(player), pierceDamage);
+				target.setInvulnerableTime(0);
+				target.hurt(player.damageSources().indirectMagic(player, player), pierceDamage);
 			}
 		}
 	}

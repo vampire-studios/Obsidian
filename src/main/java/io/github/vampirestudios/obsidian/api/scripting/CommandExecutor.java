@@ -1,6 +1,5 @@
 package io.github.vampirestudios.obsidian.api.scripting;
 
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -211,11 +210,7 @@ public class CommandExecutor {
 				String cmd = stripQuotes(line.substring(7));
 				if (world != null) {
 					var css = world.getServer().createCommandSourceStack();
-					try {
-						css.dispatcher().execute(cmd, css);
-					} catch (CommandSyntaxException e) {
-						e.fillInStackTrace();
-					}
+					world.getServer().getCommands().performPrefixedCommand(css, cmd);
 				}
 			}
 			case "set" -> {
@@ -232,11 +227,8 @@ public class CommandExecutor {
 					}
 					case "weather" -> {
 						if (world != null && world.getServer() != null) {
-							try {
-								var css = world.getServer().createCommandSourceStack();
-								css.dispatcher().execute("weather " + parts[2], css);
-							} catch (CommandSyntaxException ignored) {
-							}
+							var css = world.getServer().createCommandSourceStack();
+							world.getServer().getCommands().performPrefixedCommand(css, "weather " + parts[2]);
 						}
 					}
 					case "hunger" -> {

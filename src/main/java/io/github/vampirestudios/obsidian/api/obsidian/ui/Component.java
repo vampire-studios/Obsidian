@@ -2,7 +2,7 @@
 package io.github.vampirestudios.obsidian.api.obsidian.ui;
 
 import com.google.gson.JsonObject;
-import io.github.vampirestudios.obsidian.api.obsidian.SpecialText;
+import io.github.vampirestudios.obsidian.api.obsidian.PackText;
 import java.util.Locale;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
@@ -36,7 +36,7 @@ public class Component {
 		if(GsonHelper.isStringValue(jsonObject, "text")) {
 			return net.minecraft.network.chat.Component.literal(GsonHelper.getAsString(jsonObject, "text"));
 		} else if(GsonHelper.isObjectNode(jsonObject, "text")) {
-			return SpecialText.of(GsonHelper.getAsJsonObject(jsonObject, "text"));
+			return PackText.of(GsonHelper.getAsJsonObject(jsonObject, "text"));
 		} else {
 			return net.minecraft.network.chat.Component.literal("");
 		}

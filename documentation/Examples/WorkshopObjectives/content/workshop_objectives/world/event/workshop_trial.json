@@ -5,14 +5,21 @@
   "persist": true,
   "cancel_when_empty": false,
   "bar": { "color": "green" },
+  "rewards": {
+    "threshold": 4,
+    "kill_points": 0,
+    "participation": [{ "action": "give_item", "id": "minecraft:bread" }],
+    "contribution": [{ "action": "give_item", "id": "minecraft:emerald" }],
+    "top": [{ "action": "give_item", "id": "minecraft:gold_ingot" }]
+  },
   "stages": [{
-    "name": { "text": "Supply 8 cobble, hold 5s, activate 2 beacons, mix 3 batches" },
+    "name": { "text": "Prepare the workshop" },
     "advance_when": {
       "objectives": [
-        { "id": "supplies", "type": "DELIVERY", "item": "minecraft:cobblestone", "count": 8 },
-        { "id": "hold", "type": "HOLD_AREA", "radius": 4, "ticks": 100 },
-        { "id": "beacons", "type": "ACTIVATE_PATTERN", "pattern": "workshop_objectives:activate_beacon", "radius": 16, "count": 2 },
-        { "id": "mixing", "type": "PROCESSING", "station": "workshop_objectives:mixer", "recipe": "mix_gravel", "radius": 16, "count": 3 }
+        { "id": "supplies", "name": { "text": "Deliver cobblestone" }, "marker": true, "type": "DELIVERY", "item": "minecraft:cobblestone", "count": 8 },
+        { "id": "hold", "name": { "text": "Hold the workshop" }, "marker": true, "type": "HOLD_AREA", "radius": 4, "ticks": 100 },
+        { "id": "beacons", "name": { "text": "Activate two beacons" }, "type": "ACTIVATE_PATTERN", "pattern": "workshop_objectives:activate_beacon", "radius": 16, "count": 2, "contribution_points": 4 },
+        { "id": "mixing", "name": { "text": "Mix three batches of gravel" }, "type": "PROCESSING", "station": "workshop_objectives:mixer", "recipe": "mix_gravel", "radius": 16, "count": 3 }
       ]
     }
   }]

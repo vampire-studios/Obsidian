@@ -31,12 +31,8 @@ import net.minecraft.world.level.material.FluidState;
 import org.quiltmc.qsl.fluid.api.QuiltFlowableFluidExtensions;
 
 public abstract class QuiltFluid extends FlowingFluid implements QuiltFlowableFluidExtensions {
-	/**
-	 * @return whether the given fluid an instance of this fluid
-	 */
-	@Override
-	public boolean isSame(Fluid fluid) {
-		return fluid == getSource() || fluid == getFlowing();
+	protected QuiltFluid(Fluid.Properties properties) {
+		super(properties);
 	}
 
 	/**
@@ -64,7 +60,7 @@ public abstract class QuiltFluid extends FlowingFluid implements QuiltFlowableFl
 	 * @return whether the given Fluid can flow into this FluidState
 	 */
 	@Override
-	protected boolean canBeReplacedWith(FluidState fluidState, BlockGetter blockView, BlockPos blockPos, Fluid fluid, Direction direction) {
+	protected boolean canBeReplacedWith(FluidState fluidState, BlockGetter blockView, BlockPos blockPos, FluidState other, Direction direction) {
 		return false;
 	}
 
@@ -91,13 +87,5 @@ public abstract class QuiltFluid extends FlowingFluid implements QuiltFlowableFl
 	@Override
 	public int getTickDelay(LevelReader worldView) {
 		return 5;
-	}
-
-	/**
-	 * Water and Lava both return 100.0F.
-	 */
-	@Override
-	protected float getExplosionResistance() {
-		return 100.0F;
 	}
 }

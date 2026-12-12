@@ -1,0 +1,19 @@
+{
+  "block_type": "block",
+  "information": { "name": "Example Styled Vault" },
+  "behaviour": {
+    "container": {
+      "size": 27,
+      "gui": {
+        "preset": "obsidian:dark",
+        "title": "<aqua>Styled Vault",
+        "text_shadow": true,
+        "slot_styles": {
+          "contents": { "fill": "#28343C" },
+          "inventory": { "fill": "#242629" }
+        }
+      }
+    }
+  },
+  "rendering": { "model": "minecraft:block/barrel" }
+}

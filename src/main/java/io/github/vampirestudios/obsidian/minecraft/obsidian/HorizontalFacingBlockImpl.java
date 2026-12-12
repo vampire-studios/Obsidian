@@ -35,6 +35,7 @@ import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
 
 public class HorizontalFacingBlockImpl extends HorizontalDirectionalBlock implements ISeatProvider {
 
@@ -42,11 +43,17 @@ public class HorizontalFacingBlockImpl extends HorizontalDirectionalBlock implem
 	public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 
 	private final @Nullable BlockVariants variants;
+	private final Map<BlockState, VoxelShape> outlineShapes;
+	private final Map<BlockState, VoxelShape> collisionShapes;
+	private final Map<BlockState, VoxelShape> occlusionShapes;
 
 	public HorizontalFacingBlockImpl(BlockBehaviour.Properties properties) {
 		super(properties);
 		this.block = null;
 		this.variants = null;
+		this.outlineShapes = Map.of();
+		this.collisionShapes = Map.of();
+		this.occlusionShapes = Map.of();
 	}
 
 	public HorizontalFacingBlockImpl(io.github.vampirestudios.obsidian.api.obsidian.block.Block block, Properties settings) {
@@ -54,6 +61,10 @@ public class HorizontalFacingBlockImpl extends HorizontalDirectionalBlock implem
 		this.block = block;
 		this.variants = BlockVariants.consume();
 		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
+		this.outlineShapes = BlockShapeUtils.cacheShapes(this.stateDefinition, s -> computeShape(s, true, Shapes.block()));
+		this.collisionShapes = BlockShapeUtils.cacheShapes(this.stateDefinition, s -> computeShape(s, false, Shapes.block()));
+		this.occlusionShapes = BlockShapeUtils.cacheShapes(this.stateDefinition, s -> computeShape(s, true,
+				BlockShapeUtils.rendersAsPlainCube(block) ? Shapes.block() : Shapes.empty()));
 	}
 
 	@Override
@@ -154,23 +165,20 @@ public class HorizontalFacingBlockImpl extends HorizontalDirectionalBlock implem
 	@Override
 	@NullMarked
 	public VoxelShape getCollisionShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
-		VoxelShape resolved = shapeOf(state, false);
-		return resolved != null ? resolved : Shapes.block();
+		return collisionShapes.getOrDefault(state, Shapes.block());
 	}
 
 	@Override
 	@NullMarked
 	public VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
-		VoxelShape resolved = shapeOf(state, true);
-		return resolved != null ? resolved : Shapes.block();
+		return outlineShapes.getOrDefault(state, Shapes.block());
 	}
 
 	@Override
 	@NullMarked
 	protected VoxelShape getOcclusionShape(BlockState state) {
-		VoxelShape resolved = shapeOf(state, true);
-		if (resolved != null) return resolved;
-		return BlockShapeUtils.rendersAsPlainCube(block) ? Shapes.block() : Shapes.empty();
+		return occlusionShapes.getOrDefault(state,
+				block != null && BlockShapeUtils.rendersAsPlainCube(block) ? Shapes.block() : Shapes.empty());
 	}
 
 	@Override
@@ -230,7 +238,7 @@ public class HorizontalFacingBlockImpl extends HorizontalDirectionalBlock implem
 	}
 
 	/** The variant's shape when this state has one, otherwise the block-wide shape. */
-	private @Nullable VoxelShape shapeOf(BlockState state, boolean outline) {
+	private VoxelShape computeShape(BlockState state, boolean outline, VoxelShape fallback) {
 		Direction facing = state.getValue(FACING);
 
 		if (variants != null) {
@@ -238,8 +246,9 @@ public class HorizontalFacingBlockImpl extends HorizontalDirectionalBlock implem
 			if (variantShape != null) return variantShape;
 		}
 
-		return BlockShapeUtils.resolve(outline ? block.information.outlineShape : block.information.collisionShape,
+		VoxelShape resolved = BlockShapeUtils.resolve(outline ? block.information.outlineShape : block.information.collisionShape,
 				block.information.shape, block.information.shapes, facing);
+		return resolved != null ? resolved : fallback;
 	}
 
 }

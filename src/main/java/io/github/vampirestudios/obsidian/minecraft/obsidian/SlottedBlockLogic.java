@@ -2,8 +2,7 @@ package io.github.vampirestudios.obsidian.minecraft.obsidian;
 
 import io.github.vampirestudios.obsidian.addon_modules.ContentUtils;
 import io.github.vampirestudios.obsidian.api.obsidian.block.Block;
-import io.github.vampirestudios.obsidian.network.ProcessingGuiPayload;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import io.github.vampirestudios.obsidian.api.obsidian.block.ProcessingSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.Direction;
@@ -124,11 +123,13 @@ public final class SlottedBlockLogic {
 				return InteractionResult.PASS;
 			}
 			if (!level.isClientSide() && station.canOpen(player)) {
-				// Sent first: the play connection keeps packets in order, so the settings are already
-				// there when the client builds the menu the open-screen packet asks for.
-				if (player instanceof ServerPlayer receiver) {
-					ServerPlayNetworking.send(receiver, ProcessingGuiPayload.of(station.processing()));
+				// A bench shows every recipe it has on its own screen, so there is no book to unlock.
+				if (player instanceof ServerPlayer receiver
+						&& station.processing().mode() != ProcessingSettings.SelectionMode.ON_DEMAND
+						&& station.processing().resolvedGui().recipeBook) {
+					ProcessingRecipes.reveal(receiver, BuiltInRegistries.BLOCK.getKey(station.getBlockState().getBlock()));
 				}
+				// The station's layout and look go with the open-screen packet; see getScreenOpeningData.
 				player.openMenu(station);
 			}
 			return InteractionResult.SUCCESS;
@@ -187,14 +188,15 @@ public final class SlottedBlockLogic {
 	private static void playSlotSound(Level level, BlockPos pos, Block.Behaviour.Showcase slot,
 	                                  ItemStack stack, boolean taking) {
 		Identifier declared = taking ? slot.takeSound : slot.placeSound;
-		SoundEvent sound = declared != null ? ContentUtils.getSoundEvent(declared) : defaultSound(stack, taking);
+		SoundEvent sound = declared != null ? ContentUtils.getSoundEvent(declared) : defaultSound(level, stack, taking);
 		if (sound == null) return;
 		level.playSound(null, pos, sound, SoundSource.BLOCKS, 0.8F, taking ? 0.95F : 1.0F);
 	}
 
-	private static SoundEvent defaultSound(ItemStack stack, boolean taking) {
+	private static SoundEvent defaultSound(Level level, ItemStack stack, boolean taking) {
 		if (!taking && stack.getItem() instanceof BlockItem blockItem) {
-			return blockItem.getBlock().defaultBlockState().getSoundType().getPlaceSound();
+			var placeSound = blockItem.getBlock().defaultBlockState().getSounds(level).placeSound();
+			if (placeSound.isPresent()) return placeSound.get().value();
 		}
 		return taking ? SoundEvents.ITEM_FRAME_REMOVE_ITEM : SoundEvents.ITEM_FRAME_ADD_ITEM;
 	}

@@ -87,48 +87,32 @@ public class WeaponItem extends Item {
 	}
 
 	public ToolMaterial getTier() {
-		switch (material) {
-			case Identifier id -> {
-				if (id.getNamespace().contains("minecraft")) {
-					String path = id.getPath().toUpperCase(Locale.ROOT);
-					return switch (path) {
-						case "WOOD" -> ToolMaterial.WOOD;
-						case "STONE" -> ToolMaterial.STONE;
-						case "COPPER" -> ToolMaterial.COPPER;
-						case "IRON" -> ToolMaterial.IRON;
-						case "DIAMOND" -> ToolMaterial.DIAMOND;
-						case "GOLD" -> ToolMaterial.GOLD;
-						case "NETHERITE" -> ToolMaterial.NETHERITE;
-						default -> throw new IllegalStateException("Unexpected value: " + path);
-					};
-				}
-				ToolMaterial mat = ContentRegistries.TOOL_MATERIALS.getValue(id);
-				if (mat == null) throw new IllegalStateException("Tool material not found in registry: " + id);
-				return mat;
-			}
-			case String s -> {
-				Identifier location = Identifier.tryParse(s);
-				if (location == null) throw new IllegalArgumentException("Invalid material identifier: " + s);
-				if (location.getNamespace().contains("minecraft")) {
-					String path = location.getPath().toUpperCase(Locale.ROOT);
-					return switch (path) {
-						case "WOOD" -> ToolMaterial.WOOD;
-						case "STONE" -> ToolMaterial.STONE;
-						case "COPPER" -> ToolMaterial.COPPER;
-						case "IRON" -> ToolMaterial.IRON;
-						case "DIAMOND" -> ToolMaterial.DIAMOND;
-						case "GOLD" -> ToolMaterial.GOLD;
-						case "NETHERITE" -> ToolMaterial.NETHERITE;
-						default -> throw new IllegalStateException("Unexpected value: " + path);
-					};
-				}
-				ToolMaterial mat = ContentRegistries.TOOL_MATERIALS.getValue(location);
-				if (mat == null) throw new IllegalStateException("Tool material not found in registry: " + location);
-				return mat;
-			}
-			case null, default ->
-					throw new IllegalStateException("Material field is null or unrecognized type for: " + this.information.id);
+		Identifier location = switch (material) {
+			case Identifier id -> id;
+			case String s -> Identifier.tryParse(s);
+			case null, default -> null;
+		};
+		if (location == null) {
+			throw new IllegalArgumentException("Material field is null or invalid (\"" + material + "\") for: "
+					+ (this.information != null ? this.information.id : "<unknown>"));
 		}
+
+		if (location.getNamespace().equals("minecraft")) {
+			String path = location.getPath().toUpperCase(Locale.ROOT);
+			return switch (path) {
+				case "WOOD" -> ToolMaterial.WOOD;
+				case "STONE" -> ToolMaterial.STONE;
+				case "COPPER" -> ToolMaterial.COPPER;
+				case "IRON" -> ToolMaterial.IRON;
+				case "DIAMOND" -> ToolMaterial.DIAMOND;
+				case "GOLD" -> ToolMaterial.GOLD;
+				case "NETHERITE" -> ToolMaterial.NETHERITE;
+				default -> throw new IllegalStateException("Unexpected vanilla tool material: " + path);
+			};
+		}
+		ToolMaterial mat = ContentRegistries.TOOL_MATERIALS.getValue(location);
+		if (mat == null) throw new IllegalStateException("Tool material not found in registry: " + location);
+		return mat;
 	}
 
 }

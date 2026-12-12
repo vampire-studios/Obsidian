@@ -1,9 +1,10 @@
 # Obsidian
 
 A Fabric library mod that adds a Bedrock-like addon system to Java Edition: items, blocks, fluids,
-entities and more, defined in data files instead of code.
+entities, processing stations, custom GUIs/HUDs, portals, patterns, world events, palettes and more —
+defined in data files instead of code.
 
-This branch targets **Minecraft 26.3**.
+This branch targets **Minecraft 26.4**.
 
 ## Documentation
 

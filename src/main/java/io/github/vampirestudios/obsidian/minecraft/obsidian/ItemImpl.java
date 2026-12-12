@@ -7,14 +7,11 @@ import io.github.vampirestudios.obsidian.api.obsidian.item.ObsidianItemHolder;
 import io.github.vampirestudios.obsidian.api.obsidian.item.Tier;
 import io.github.vampirestudios.obsidian.api.obsidian.item.ToolItem;
 import io.github.vampirestudios.obsidian.api.obsidian.item.WeaponItem;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Util;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -36,12 +33,19 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.Nullable;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.Map;
 import java.util.function.Consumer;
 
 public class ItemImpl extends Item implements ObsidianItemHolder {
 
 	private static final Logger LOGGER = LogManager.getLogger();
+	private static Consumer<URI> openUrlHandler = _ -> {};
+
+	public static void onOpenUrl(Consumer<URI> handler) {
+		openUrlHandler = handler != null ? handler : _ -> {};
+	}
 
 	public io.github.vampirestudios.obsidian.api.obsidian.item.Item item;
 
@@ -77,14 +81,18 @@ public class ItemImpl extends Item implements ObsidianItemHolder {
 
 	@Override
 	public ItemUseAnimation getUseAnimation(ItemStack stack) {
-		return item.useActions != null ? item.useActions.getUseAnimation() : ItemUseAnimation.NONE;
+		if (item.useActions != null && item.useActions.use_animation != null) {
+			return item.useActions.getUseAnimation();
+		}
+		return super.getUseAnimation(stack);
 	}
 
 	@Override
 	public InteractionResult use(Level world, Player user, InteractionHand hand) {
-		runRightClickShorthand(world, user);
+		boolean handled = runRightClickShorthand(world, user);
 		EventActionHandler.handleOnUse(user, item);
-		return InteractionResult.PASS;
+		if (handled) return InteractionResult.SUCCESS;
+		return super.use(world, user, hand);
 	}
 
 	/**
@@ -106,12 +114,17 @@ public class ItemImpl extends Item implements ObsidianItemHolder {
 		}
 
 		if (item.useActions.opensUrl()) {
-			if (world.isClientSide())
-				Minecraft.getInstance().gui.setScreen(new ConfirmLinkScreen(bl -> {
-					if (bl) {
-						Util.getPlatform().openUri(item.useActions.url);
-					}
-				}, item.useActions.url, true));
+			if (world.isClientSide()) {
+				URI url;
+				try {
+					url = new URI(item.useActions.url);
+				} catch (URISyntaxException e) {
+					// A pack's typo should cost the click, not throw while the player is holding the item.
+					LOGGER.warn("Item {} has an unusable url \"{}\"", item.information.name, item.useActions.url, e);
+					return true;
+				}
+				openUrlHandler.accept(url);
+			}
 			return true;
 		}
 
@@ -122,11 +135,10 @@ public class ItemImpl extends Item implements ObsidianItemHolder {
 
 	@Override
 	public boolean overrideStackedOnOther(ItemStack stack, Slot slot, ClickAction action, Player player) {
-		if (item.information.conversion != null) {
+		if (item.information.conversion != null && !slot.getItem().isEmpty()) {
 			if (item.information.conversion.from().contains(BuiltInRegistries.ITEM.getKey(slot.getItem().getItem()))) {
 				Item toItem = BuiltInRegistries.ITEM.getValue(item.information.conversion.to());
-				ItemStack toStack = toItem.getDefaultInstance();
-				toStack.transmuteCopy(slot.getItem().getItem(), slot.getItem().getCount());
+				ItemStack toStack = slot.getItem().transmuteCopy(toItem, slot.getItem().getCount());
 				slot.set(toStack);
 				stack.shrink(1);
 				return true;
@@ -137,7 +149,8 @@ public class ItemImpl extends Item implements ObsidianItemHolder {
 
 	@Override
 	public boolean isFoil(ItemStack stack) {
-		return item.information.getItemSettings().hasEnchantmentGlint.orElse(stack.isEnchanted());
+		var glint = item.information.getItemSettings().hasEnchantmentGlint;
+		return glint != null ? glint.orElse(super.isFoil(stack)) : super.isFoil(stack);
 	}
 
 	@Override

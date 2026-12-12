@@ -55,13 +55,15 @@ public class PowerableHorizontalFacingBlockImpl extends HorizontalFacingBlockImp
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+		InteractionResult result = super.useWithoutItem(state, level, pos, player, hit);
+		if (result != InteractionResult.PASS) return result;
 		if (block.information.toggleable) {
 			if (!level.isClientSide()) {
 				level.setBlock(pos, state.cycle(POWERED), 3);
 			}
 			return InteractionResult.SUCCESS;
 		}
-		return super.useWithoutItem(state, level, pos, player, hit);
+		return result;
 	}
 
 }

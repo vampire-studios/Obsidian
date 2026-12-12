@@ -1,6 +1,6 @@
 package io.github.vampirestudios.obsidian.api.obsidian.statusEffects;
 
-import io.github.vampirestudios.obsidian.api.obsidian.NameInformation;
+import io.github.vampirestudios.obsidian.api.obsidian.PackText;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffectCategory;
 
@@ -8,7 +8,7 @@ import java.util.List;
 
 public class StatusEffect {
 
-	public NameInformation name;
+	public PackText name;
 	public String status_effect_type;
 	public String color;
 	public List<EffectAttributes> attributes;

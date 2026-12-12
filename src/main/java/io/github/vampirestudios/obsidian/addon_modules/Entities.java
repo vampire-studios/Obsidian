@@ -25,6 +25,7 @@ import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRe
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 
 import java.io.File;
 import java.io.IOException;
@@ -104,7 +105,7 @@ public class Entities implements AddonModule {
 
 			EntityType<EntityImpl> entityType = EntityRegistryBuilder.<EntityImpl>createBuilder(entityId)
 					.entity((type, world) -> new EntityImpl(type, world, entity, finalHealthComponent.value, breathableComponent))
-					.category(entity.entity_components.getCategory())
+					.category(entity.entity_components != null ? entity.entity_components.getCategory() : MobCategory.CREATURE)
 					.dimensions(EntityDimensions.fixed(collisionBoxComponent.width, collisionBoxComponent.height))
 					.summonable(entity.description.summonable)
 					.hasEgg(entity.description.spawnable)

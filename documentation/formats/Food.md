@@ -76,7 +76,7 @@ A food item is an ordinary [item definition](./Items.md) plus a `food_informatio
 | `drinkable` | `false` | Drinking rather than eating animation. |
 | `eat_sound`, `drink_sound` | vanilla | Sounds used while consuming. |
 | `use_time` | — | Ticks the item takes to consume. |
-| `return_item` | — | Item left behind, like a bowl or bottle. |
+| `return_item` | — | The [item stack](./ItemStack.md) left behind, like a bowl or bottle. |
 | `fullness` | `0` | Used by the AppleSkin/Meal API integration. |
 
 Food components are shared, so several food items can point at the same one. The eating fields above

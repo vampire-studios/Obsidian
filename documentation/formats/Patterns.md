@@ -43,10 +43,10 @@ already has.
   "activator": "examplepack:cheese_wand",
   "consume_pattern": true,
   "offerings": [
-    { "key": "c", "slot": 0, "item": "examplepack:ritual_dust" }
+    { "key": "c", "slot": 0, "id": "examplepack:ritual_dust" }
   ],
   "cost": {
-    "items": [{ "item": "examplepack:cheese_ingot", "count": 4 }],
+    "items": [{ "id": "examplepack:cheese_ingot", "count": 4 }],
     "experience_levels": 3
   },
   "events": {
@@ -132,8 +132,8 @@ Naming an `anchor` also makes matching cheaper, since far fewer positions are te
 {
   "cost": {
     "items": [
-      { "item": "examplepack:cheese_ingot", "count": 4 },
-      { "item": "minecraft:diamond" }
+      { "id": "examplepack:cheese_ingot", "count": 4 },
+      "minecraft:diamond"
     ],
     "experience_levels": 3,
     "charge_creative": false
@@ -143,7 +143,7 @@ Naming an `anchor` also makes matching cheaper, since far fewer positions are te
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `items` | empty | Items taken from the activating player's inventory. `count` defaults to `1`. |
+| `items` | empty | Items taken from the activating player's inventory, each an `id` and a `count` that defaults to `1`, or just the item id for one of it. `item` still loads in place of `id`. |
 | `experience_levels` | `0` | Experience levels taken from the player. |
 | `charge_creative` | `false` | Whether a creative player pays too. |
 
@@ -161,7 +161,7 @@ discover that its altar is incomplete.
 | --- | --- | --- |
 | `key` | required | A named, single-character pattern key. |
 | `slot` | `0` | Display slot to inspect, from `0` to `7`. |
-| `item` / `tag` | one required | Item id or item tag accepted in that slot. |
+| `id` / `tag` | one required | Item id or item tag accepted in that slot. `item` still loads in place of `id`. |
 | `count` | `1` | Must be `1`; the display slot is one offering position. |
 | `consume` | `true` | Whether the offering is removed after successful activation. |
 

@@ -101,7 +101,7 @@
     "participation": [
       {
         "action": "give_item",
-        "item": "watchtower_example:service_token",
+        "id": "watchtower_example:service_token",
         "count": 6
       }
     ],
@@ -109,15 +109,13 @@
     "contribution": [
       {
         "action": "give_item",
-        "item": "watchtower_example:veteran_badge",
-        "count": 1
+        "id": "watchtower_example:veteran_badge"
       }
     ],
     "top": [
       {
         "action": "give_item",
-        "item": "watchtower_example:captain_seal",
-        "count": 1
+        "id": "watchtower_example:captain_seal"
       }
     ]
   },

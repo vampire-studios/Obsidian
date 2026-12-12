@@ -1,5 +1,4 @@
 {
-  "block_type": "block",
   "information": {
     "name": "Quartermaster",
     "item_properties": {
@@ -14,36 +13,19 @@
   },
   "behaviour": {
     "processing": {
-      "type": "GRINDER",
+      "type": "processor",
       "recipes": [
         {
           "id": "buy_supplies",
-          "inputs": [
-            {
-              "item": "watchtower_example:service_token",
-              "count": 4
-            }
-          ],
-          "output": {
-            "item": "watchtower_example:supply_bundle",
-            "count": 1
-          },
-          "ticks": 40,
-          "experience": 0
+          "input": { "id": "watchtower_example:service_token", "count": 4 },
+          "result": "watchtower_example:supply_bundle",
+          "ticks": 40
         },
         {
           "id": "unpack_supplies",
-          "inputs": [
-            {
-              "item": "watchtower_example:supply_bundle"
-            }
-          ],
-          "output": {
-            "item": "minecraft:bread",
-            "count": 8
-          },
-          "ticks": 40,
-          "experience": 0
+          "input": "watchtower_example:supply_bundle",
+          "result": { "id": "minecraft:bread", "count": 8 },
+          "ticks": 40
         }
       ]
     }

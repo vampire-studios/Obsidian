@@ -4,6 +4,7 @@ import io.github.vampirestudios.obsidian.utils.Utils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -11,6 +12,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.Entity;
@@ -22,10 +24,8 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.IntegerProperty;
-import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.Vec3;
@@ -33,95 +33,56 @@ import org.jspecify.annotations.Nullable;
 import org.quiltmc.qsl.fluid.api.QuiltFluidBlock;
 import org.quiltmc.qsl.fluid.impl.QuiltFluid;
 
-import java.util.List;
-
-public abstract class FluidImpl extends QuiltFluid {
-
-	/**
-	 * The level property of the fluid currently being built. {@link #createFluidStateDefinition} runs
-	 * from the {@link Fluid} constructor, before this subclass can assign any field, so the property has
-	 * to be handed over out-of-band — the same hand-off {@link BlockImpl} uses for its block properties.
-	 */
-	private static final ThreadLocal<IntegerProperty> CONSTRUCTING_LEVEL =
-			ThreadLocal.withInitial(() -> IntegerProperty.create("level", 0, 8));
+public class FluidImpl extends QuiltFluid {
 
 	private final io.github.vampirestudios.obsidian.api.obsidian.fluid.Fluid fluid;
-	private final IntegerProperty level;
-
-	// Assigned by register(), which is the only thing allowed to build a fluid pair. Vanilla calls
-	// getSource()/getFlowing()/getBucket() constantly at runtime, so none of them may register anything.
 	private QuiltFluidBlock fluidBlock;
-	private Still source;
-	private Flowing flowing;
-	private Item bucket;
 
-	protected FluidImpl(io.github.vampirestudios.obsidian.api.obsidian.fluid.Fluid fluid) {
+	protected FluidImpl(io.github.vampirestudios.obsidian.api.obsidian.fluid.Fluid fluid, Properties properties) {
+		super(properties);
 		this.fluid = fluid;
-		this.level = CONSTRUCTING_LEVEL.get();
 	}
 
-	/**
-	 * Builds and registers one fluid: its still and flowing forms, its block, and its bucket.
-	 *
-	 * <p>The still form is the one everything else points at, so it has to exist before the block and
-	 * the bucket are built, and both forms have to be wired to each other before either is registered —
-	 * the registry freeze walks the fluid's states as soon as it is added.
-	 *
-	 * @return the registered still fluid
-	 */
-	public static Still register(io.github.vampirestudios.obsidian.api.obsidian.fluid.Fluid fluid) {
-		Identifier flowingId = Utils.appendToPath(fluid.id, "_flowing");
+	public static FluidImpl register(io.github.vampirestudios.obsidian.api.obsidian.fluid.Fluid fluid) {
 		Identifier bucketId = Utils.appendToPath(fluid.id, "_bucket");
+		ResourceKey<Item> bucketKey = ResourceKey.create(Registries.ITEM, bucketId);
 
-		CONSTRUCTING_LEVEL.set(IntegerProperty.create("level", 0, fluid.maxFluidLevel));
-		Still still;
-		Flowing flowing;
-		try {
-			still = new Still(fluid);
-			flowing = new Flowing(fluid);
-		} finally {
-			CONSTRUCTING_LEVEL.remove();
-		}
-
-		QuiltFluidBlock block = new QuiltFluidBlock(still, BlockBehaviour.Properties.ofLegacyCopy(Blocks.WATER)
+		FluidImpl impl = new FluidImpl(fluid, properties(fluid, bucketKey));
+		QuiltFluidBlock block = new QuiltFluidBlock(impl, BlockBehaviour.Properties.ofLegacyCopy(Blocks.WATER)
 				.setId(ResourceKey.create(Registries.BLOCK, fluid.id)));
-		Item bucket = new BucketItem(still, new Item.Properties()
+		Item bucket = new BucketItem(impl, new Item.Properties()
 				.stacksTo(1)
-				.setId(ResourceKey.create(Registries.ITEM, bucketId)));
+				.setId(bucketKey));
+		impl.fluidBlock = block;
 
-		for (FluidImpl form : List.of(still, flowing)) {
-			form.fluidBlock = block;
-			form.source = still;
-			form.flowing = flowing;
-			form.bucket = bucket;
-		}
-
-		Registry.register(BuiltInRegistries.FLUID, fluid.id, still);
-		Registry.register(BuiltInRegistries.FLUID, flowingId, flowing);
+		Registry.register(BuiltInRegistries.FLUID, fluid.id, impl);
 		Registry.register(BuiltInRegistries.BLOCK, fluid.id, block);
 		Registry.register(BuiltInRegistries.ITEM, bucketId, bucket);
 
-		return still;
+		return impl;
 	}
 
-	/** The level property this fluid's states were built with. */
-	public IntegerProperty getLevelProperty() {
-		return this.level;
+	private static Properties properties(io.github.vampirestudios.obsidian.api.obsidian.fluid.Fluid fluid, ResourceKey<Item> bucketKey) {
+		boolean lavaLike = fluid.parent == io.github.vampirestudios.obsidian.api.obsidian.fluid.Fluid.ParentFluid.LAVA;
+		Properties properties = Properties.of()
+				.bucketItem(bucketKey)
+				.soundEvent(lavaLike ? SoundEvents.BUCKET_FILL_LAVA : SoundEvents.BUCKET_FILL)
+				.explosionResistance(fluid.blastResistance)
+				.drag(lavaLike ? 0.5F : 0.8F)
+				.fogType(lavaLike ? FogType.LAVA : FogType.WATER)
+				.fallDistanceMultiplier(lavaLike ? 0.5F : 0.0F);
+		ParticleOptions drip = particle(fluid.particleType);
+		if (drip != null) properties.dripParticle(drip);
+		if (fluid.randomTicking) properties.randomTicking();
+		if (!lavaLike) properties.useCameraPositionForFogDetection().pathfindable();
+		return properties;
 	}
 
-	@Override
-	public Fluid getFlowing() {
-		return this.flowing;
-	}
-
-	@Override
-	public Fluid getSource() {
-		return this.source;
-	}
-
-	@Override
-	public Item getBucket() {
-		return this.bucket;
+	@Nullable
+	private static ParticleOptions particle(@Nullable Identifier id) {
+		if (id == null) return null;
+		ParticleType<?> type = BuiltInRegistries.PARTICLE_TYPE.getValue(id);
+		return type instanceof SimpleParticleType simple ? simple : null;
 	}
 
 	@Override
@@ -246,13 +207,13 @@ public abstract class FluidImpl extends QuiltFluid {
 	@Nullable
 	@Override
 	public ParticleOptions getSplashParticle(Entity splashing, Vec3 splashPos, RandomSource random) {
-		return (SimpleParticleType) BuiltInRegistries.PARTICLE_TYPE.getValue(this.fluid.splashParticle);
+		return particle(this.fluid.splashParticle);
 	}
 
 	@Nullable
 	@Override
 	public ParticleOptions getBubbleParticle(Entity splashing, Vec3 splashPos, RandomSource random) {
-		return (SimpleParticleType) BuiltInRegistries.PARTICLE_TYPE.getValue(this.fluid.bubbleParticle);
+		return particle(this.fluid.bubbleParticle);
 	}
 
 	@Override
@@ -261,61 +222,8 @@ public abstract class FluidImpl extends QuiltFluid {
 	}
 
 	@Override
-	public boolean canBoatSwimOn() {
-		return super.canBoatSwimOn();
-	}
-
-	@Nullable
-	@Override
-	protected ParticleOptions getDripParticle() {
-		return (SimpleParticleType) BuiltInRegistries.PARTICLE_TYPE.getValue(this.fluid.particleType);
-	}
-
-	@Override
 	public boolean allowSprintSwimming(FluidState state, Entity affected) {
 		return this.fluid.allowSprintSwimming;
-	}
-
-	public static class Flowing extends FluidImpl {
-
-		public Flowing(io.github.vampirestudios.obsidian.api.obsidian.fluid.Fluid fluid) {
-			super(fluid);
-		}
-
-		@Override
-		protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder) {
-			super.createFluidStateDefinition(builder);
-			// Runs from the superclass constructor, so the field is not assigned yet — read the hand-off.
-			builder.add(CONSTRUCTING_LEVEL.get());
-		}
-
-		@Override
-		public int getAmount(FluidState fluidState) {
-			return fluidState.getValue(this.getLevelProperty());
-		}
-
-		@Override
-		public boolean isSource(FluidState state) {
-			return false;
-		}
-	}
-
-	public static class Still extends FluidImpl {
-
-		public Still(io.github.vampirestudios.obsidian.api.obsidian.fluid.Fluid fluid) {
-			super(fluid);
-		}
-
-		@Override
-		public int getAmount(FluidState fluidState) {
-			return this.getFluid().maxFluidLevel;
-		}
-
-		@Override
-		public boolean isSource(FluidState state) {
-			return true;
-		}
-
 	}
 
 }

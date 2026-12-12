@@ -58,13 +58,13 @@
   "rewards": {
     "threshold": 2,
     "participation": [
-      { "action": "give_item", "item": "minecraft:emerald", "count": 4 }
+      { "action": "give_item", "id": "minecraft:emerald", "count": 4 }
     ],
     "contribution": [
-      { "action": "give_item", "item": "minecraft:emerald", "count": 2 }
+      { "action": "give_item", "id": "minecraft:emerald", "count": 2 }
     ],
     "top": [
-      { "action": "give_item", "item": "minecraft:diamond" }
+      { "action": "give_item", "id": "minecraft:diamond" }
     ]
   }
 }

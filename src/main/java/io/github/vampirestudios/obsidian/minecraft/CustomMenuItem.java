@@ -23,7 +23,9 @@ public class CustomMenuItem extends ItemImpl {
 
 		// The use_actions shorthand wins if it already opened something, so the two do not fight over the screen.
 		if (!openedScreen && item.menuConfig != null) {
-			CrateMenus.open(player, item.menuConfig, player.getItemInHand(interactionHand));
+			// The item names the menu's store when its storage does not.
+			CrateMenus.open(player, item.menuConfig, player.getItemInHand(interactionHand),
+					net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(this));
 		}
 		return InteractionResult.SUCCESS;
 	}

@@ -117,7 +117,6 @@ public class ItemSettings {
 
 		this.hasEnchantmentGlint = TriState.DEFAULT;
 		this.enchantability = 5;
-		this.defaultColor = 16579836;
 	}
 
 	/**

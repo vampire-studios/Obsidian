@@ -49,8 +49,13 @@ public class BundleItem extends Item {
 	}
 
 	public static float getFullnessDisplay(ItemStack itemStack) {
+		return Math.min(1.0F, getFullnessFraction(itemStack).floatValue());
+	}
+
+	private static Fraction getFullnessFraction(ItemStack itemStack) {
 		BundleContents bundleContents = itemStack.getOrDefault(OItemComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
-		return bundleContents.weight().floatValue();
+		StorageItemComponent storage = itemStack.getOrDefault(OItemComponents.STORAGE_ITEM, StorageItemComponent.DEFAULT);
+		return bundleContents.weight().divideBy(BundleContents.maxWeightOf(storage));
 	}
 
 	@Override
@@ -59,8 +64,9 @@ public class BundleItem extends Item {
 		if (bundleContents == null) {
 			return false;
 		} else {
+			StorageItemComponent storage = itemStack.getOrDefault(OItemComponents.STORAGE_ITEM, StorageItemComponent.DEFAULT);
 			ItemStack itemStack2 = slot.getItem();
-			Mutable mutable = new Mutable(bundleContents);
+			Mutable mutable = new Mutable(bundleContents, storage);
 			if (clickAction == ClickAction.PRIMARY && !itemStack2.isEmpty()) {
 				if (mutable.tryTransfer(slot, player) > 0) {
 					playInsertSound(player);
@@ -101,7 +107,8 @@ public class BundleItem extends Item {
 			if (bundleContents == null) {
 				return false;
 			} else {
-				Mutable mutable = new Mutable(bundleContents);
+				StorageItemComponent storage = itemStack.getOrDefault(OItemComponents.STORAGE_ITEM, StorageItemComponent.DEFAULT);
+				Mutable mutable = new Mutable(bundleContents, storage);
 				if (clickAction == ClickAction.PRIMARY && !itemStack2.isEmpty()) {
 					if (slot.allowModification(player) && mutable.tryInsert(itemStack2) > 0) {
 						playInsertSound(player);
@@ -153,17 +160,14 @@ public class BundleItem extends Item {
 
 	@Override
 	public int getBarWidth(ItemStack itemStack) {
-		BundleContents bundleContents = itemStack.getOrDefault(OItemComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
-		StorageItemComponent storageItemComponent = itemStack.getOrDefault(OItemComponents.STORAGE_ITEM, StorageItemComponent.DEFAULT);
-		BundleInteraction bundleInteraction = itemStack.getOrDefault(OItemComponents.BUNDLE_INTERACTION, BundleInteraction.DEFAULT);
-		return Math.min(1 + Mth.mulAndTruncate(bundleContents.weight(), bundleInteraction.numViewableSlots()), bundleInteraction.numViewableSlots() + 1);
+		Fraction fullness = getFullnessFraction(itemStack);
+		return Math.min(1 + Mth.mulAndTruncate(fullness, MAX_BAR_WIDTH - 1), MAX_BAR_WIDTH);
 	}
 
 	@Override
 	public int getBarColor(ItemStack itemStack) {
 		BundleBarColors barColorComponent = itemStack.getOrDefault(OItemComponents.BUNDLE_BAR_COLORS, BundleBarColors.DEFAULT);
-		BundleContents contents = itemStack.getOrDefault(OItemComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
-		return contents.weight().compareTo(Fraction.ONE) >= 0
+		return getFullnessFraction(itemStack).compareTo(Fraction.ONE) >= 0
 				? barColorComponent.fullBarColor()
 				: barColorComponent.barColor();
 	}
@@ -194,7 +198,8 @@ public class BundleItem extends Item {
 
 	public static int getNumberOfItemsToShow(ItemStack itemStack) {
 		BundleContents bundleContents = itemStack.getOrDefault(OItemComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
-		return bundleContents.getNumberOfItemsToShow();
+		BundleInteraction interaction = itemStack.getOrDefault(OItemComponents.BUNDLE_INTERACTION, BundleInteraction.DEFAULT);
+		return bundleContents.getNumberOfItemsToShow(interaction.numViewableSlots());
 	}
 
 	private boolean dropContent(ItemStack itemStack, Player player) {

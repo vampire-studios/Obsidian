@@ -1,6 +1,6 @@
 package io.github.vampirestudios.obsidian.threadhandlers.assets_temp;
 
-import io.github.vampirestudios.obsidian.api.obsidian.SpecialText;
+import io.github.vampirestudios.obsidian.api.obsidian.PackText;
 import io.github.vampirestudios.obsidian.api.obsidian.item.Elytra;
 import io.github.vampirestudios.obsidian.client.ClientInit;
 
@@ -29,7 +29,7 @@ public class ElytraInitThread implements Runnable {
 //            clientResourcePackBuilder.addItemModel(elytra.information.id, modelBuilder);
 //        }
 		if (elytra.lore != null) {
-			for (SpecialText lore : elytra.getLore()) {
+			for (PackText lore : elytra.getLore()) {
 				if (lore.textType.equals("translatable")) {
 					lore.translations.forEach((languageId, name) -> ClientInit.addTranslation(
 							elytra.information.id.getNamespace(), languageId,

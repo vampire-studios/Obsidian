@@ -1,13 +1,13 @@
 package io.github.vampirestudios.obsidian.api;
 
 import com.google.gson.annotations.SerializedName;
-import io.github.vampirestudios.obsidian.api.obsidian.NameInformation;
+import io.github.vampirestudios.obsidian.api.obsidian.PackText;
 import net.minecraft.resources.Identifier;
 
 import java.util.Map;
 
 public class SubItemGroup {
-	public NameInformation name;
+	public PackText name;
 	public transient Identifier id;
 	@SerializedName("target_group")
 	public Identifier targetGroup;

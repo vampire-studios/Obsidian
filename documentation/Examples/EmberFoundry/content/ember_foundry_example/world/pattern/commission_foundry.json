@@ -13,15 +13,14 @@
     {
       "key": "P",
       "slot": 0,
-      "item": "ember_foundry_example:machine_core"
+      "id": "ember_foundry_example:machine_core"
     }
   ],
   "events": {
     "on_activate": [
       {
         "action": "give_item",
-        "item": "ember_foundry_example:foundry_seal",
-        "count": 1
+        "id": "ember_foundry_example:foundry_seal"
       },
       {
         "action": "play_sound_at",

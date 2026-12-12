@@ -1,0 +1,36 @@
+{
+  "title": "<gold>Reward Desk",
+  "style": {
+    "preset": "processing_example:vault",
+    "animation": { "open": "GROW", "open_millis": 200 },
+    "decorations": [
+      {
+        "type": "TEXT",
+        "x": 88,
+        "y": 20,
+        "centered": true,
+        "text": "<gray>Put a copper ingot in and press Trade",
+        "tooltip": "One ingot, one emerald. No haggling."
+      }
+    ]
+  },
+  "slots": [
+    { "type": "filtered", "x": 80, "y": 36, "filter": "minecraft:copper_ingot" }
+  ],
+  "widgets": [
+    {
+      "id": "trade",
+      "type": "button",
+      "button_type": "basic",
+      "text": "<green>Trade",
+      "position": { "x": 54, "y": 58, "width": 68, "height": 20 }
+    }
+  ],
+  "events": {
+    "trade": [
+      { "action": "give_item", "item": "minecraft:emerald" },
+      { "action": "send_message", "message": "<green>Traded." },
+      { "action": "play_sound", "sound": "minecraft:entity.villager.yes" }
+    ]
+  }
+}

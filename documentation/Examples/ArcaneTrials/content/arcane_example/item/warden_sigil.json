@@ -1,0 +1,45 @@
+{
+  "information": {
+    "name": "Warden Sigil",
+    "item_properties": {
+      "item_group": "arcane_example:main",
+      "max_stack_size": 16
+    }
+  },
+  "rendering": {
+    "item_model": "minecraft:item/blaze_powder"
+  },
+  "lore": [
+    "Use on a Trial Altar to call the Ash Warden."
+  ],
+  "events": {
+    "use_on": [
+      {
+        "action": "strike_lightning",
+        "visual_only": true,
+        "y": 1,
+        "conditions": [
+          { "condition": "block_is", "block": "arcane_example:trial_altar" }
+        ]
+      },
+      {
+        "action": "spawn_entity",
+        "entity": "arcane_example:ash_warden",
+        "y": 1,
+        "conditions": [
+          { "condition": "block_is", "block": "arcane_example:trial_altar" }
+        ]
+      },
+      {
+        "action": "consume_item",
+        "conditions": [
+          {
+            "condition": "block_is",
+            "block": "arcane_example:trial_altar",
+            "message": "The sigil only answers a Trial Altar."
+          }
+        ]
+      }
+    ]
+  }
+}

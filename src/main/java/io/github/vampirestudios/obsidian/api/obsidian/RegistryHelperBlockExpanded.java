@@ -16,8 +16,8 @@ import net.minecraft.world.item.Item.Properties;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RotatedPillarBlock;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.TintedParticleLeavesBlock;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -95,10 +95,9 @@ public class RegistryHelperBlockExpanded extends RegistryHelper.Blocks {
 	                                BlockBehaviour.Properties properties, String name, Properties settings) {
 		Block leavesBlock = new TintedParticleLeavesBlock(
 				0.0F,
-				properties.mapColor(MapColor.PLANT)
+				block2.information.getBlockSettings().applySound(properties.mapColor(MapColor.PLANT)
 						.strength(0.2F)
-						.randomTicks()
-						.sound(block2.information.getBlockSettings().getBlockSoundGroup())
+						.randomTicks())
 						.noOcclusion()
 						.isValidSpawn((state, world, pos, type) -> type == EntityTypes.OCELOT || type == EntityTypes.PARROT)
 						.isSuffocating((state, world, pos) -> false)
@@ -112,12 +111,12 @@ public class RegistryHelperBlockExpanded extends RegistryHelper.Blocks {
 	public void registerLog(io.github.vampirestudios.obsidian.api.obsidian.block.Block block, BlockBehaviour.Properties properties, String name, MapColor topMapColor, MapColor sideMapColor, Properties settings) {
 		this.registerBlock(new PillarBlockImpl(block, properties.mapColor((state) ->
 						state.getValue(RotatedPillarBlock.AXIS) == Direction.Axis.Y ? topMapColor : sideMapColor)
-				.strength(2.0F).sound(SoundType.WOOD)), block, name, settings);
+				.strength(2.0F).sound(BlockSoundSets.WOOD)), block, name, settings);
 	}
 
 	public void registerNetherStemBlock(io.github.vampirestudios.obsidian.api.obsidian.block.Block block,
 	                                    BlockBehaviour.Properties properties, String name, MapColor mapColor, Properties settings) {
-		this.registerBlock(new PillarBlockImpl(block, properties.mapColor(blockState -> mapColor).strength(2.0F).sound(SoundType.STEM)),
+		this.registerBlock(new PillarBlockImpl(block, properties.mapColor(blockState -> mapColor).strength(2.0F).sound(BlockSoundSets.STEM)),
 				block, name, settings);
 	}
 

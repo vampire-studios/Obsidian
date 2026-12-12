@@ -2,7 +2,7 @@ package io.github.vampirestudios.obsidian.threadhandlers.assets_temp;
 
 import io.github.vampirestudios.obsidian.api.obsidian.ItemDisplayInformation;
 import io.github.vampirestudios.obsidian.api.obsidian.RenderModeModel;
-import io.github.vampirestudios.obsidian.api.obsidian.SpecialText;
+import io.github.vampirestudios.obsidian.api.obsidian.PackText;
 import io.github.vampirestudios.obsidian.api.obsidian.item.ArmorItem;
 import io.github.vampirestudios.obsidian.client.ARRPGenerationHelper;
 import io.github.vampirestudios.obsidian.client.ClientInit;
@@ -78,7 +78,7 @@ public class ArmorInitThread implements Runnable {
 			}
 		}
 		if (armor.lore != null) {
-			for (SpecialText lore : armor.getLore()) {
+			for (PackText lore : armor.getLore()) {
 				if (lore.textType != null && lore.textType.equals("translatable")) {
 					lore.translations.forEach((languageId, name) -> ClientInit.addTranslation(
 							armor.information.id.getNamespace(), languageId, lore.text, name

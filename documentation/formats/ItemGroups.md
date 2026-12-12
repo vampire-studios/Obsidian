@@ -14,7 +14,8 @@ obsidian_addons/ExamplePack/content/examplepack/creative_tab/cheese.json
 ```
 
 That file registers `examplepack:cheese`. Its title comes from the translation key
-`itemGroup.examplepack.cheese`, which your pack's language file must provide.
+`itemGroup.examplepack.cheese`. Obsidian generates that translation from `name`; a plain name supplies
+`en_us`, and a name's `translations` map can supply more languages. A separate language file is optional.
 
 ## Current format
 
@@ -32,7 +33,7 @@ That file registers `examplepack:cheese`. Its title comes from the translation k
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `name` | yes | Display text — see [Names](./Names.md). Required by the parser, but the tab's visible title comes from the translation key above. |
+| `name` | yes | Uses the same [name parser](./Names.md) as items and blocks: a string, shorthand translations, or a full object. Supplies the translation key above. |
 | `icon` | yes | Item shown on the tab. Resource location; `minecraft` is implied when the namespace is omitted. |
 | `items` | no | The tab's contents, as a vanilla holder set: a list of item ids, or `"#namespace:tag"` for a tag. Defaults to empty. |
 | `texture` | no | Background texture. |

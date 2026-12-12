@@ -1,0 +1,25 @@
+{
+  "information": { "name": "Example Styled Altar" },
+  "behaviour": {
+    "container": {
+      "size": 3,
+      "gui": {
+        "preset": "processing_example:vault",
+        "title": "<light_purple>Offering Altar",
+        "slots": [{ "x": 62, "y": 26 }, { "x": 80, "y": 20 }, { "x": 98, "y": 26 }],
+        "decorations": [
+          {
+            "type": "TEXT",
+            "x": 88,
+            "y": 48,
+            "centered": true,
+            "text": "<gray>Three offerings",
+            "tooltip": "Any three items; nothing is consumed."
+          }
+        ],
+        "animation": { "open": "GROW", "open_millis": 220 }
+      }
+    }
+  },
+  "rendering": { "model": "minecraft:block/lodestone" }
+}

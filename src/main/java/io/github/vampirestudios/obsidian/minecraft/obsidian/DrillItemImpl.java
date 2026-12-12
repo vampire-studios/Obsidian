@@ -40,17 +40,8 @@ public class DrillItemImpl extends ItemImpl {
 	public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miningEntity) {
 		if (!(miningEntity instanceof Player player)) return super.mineBlock(stack, level, state, pos, miningEntity);
 
-		if (!level.isClientSide()) {
-			for (BlockPos areaPos : HammerItemImpl.getAreaPositions(pos, player, tool().mining_radius)) {
-				BlockState areaState = level.getBlockState(areaPos);
-				if (!areaState.isAir()
-						&& (areaState.is(BlockTags.MINEABLE_WITH_PICKAXE) || areaState.is(BlockTags.MINEABLE_WITH_SHOVEL))
-						&& stack.isCorrectToolForDrops(areaState)) {
-					level.destroyBlock(areaPos, !player.isCreative(), player);
-					stack.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
-				}
-			}
-		}
+		HammerItemImpl.mineArea(stack, level, state, pos, player, tool().mining_radius,
+				s -> s.is(BlockTags.MINEABLE_WITH_PICKAXE) || s.is(BlockTags.MINEABLE_WITH_SHOVEL));
 		return super.mineBlock(stack, level, state, pos, miningEntity);
 	}
 }

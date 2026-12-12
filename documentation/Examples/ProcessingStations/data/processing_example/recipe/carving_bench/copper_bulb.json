@@ -1,0 +1,6 @@
+{
+  "type": "obsidian:processing",
+  "station": "processing_example:carving_bench",
+  "input": { "id": "minecraft:copper_ingot", "count": 3 },
+  "result": "minecraft:copper_bulb"
+}

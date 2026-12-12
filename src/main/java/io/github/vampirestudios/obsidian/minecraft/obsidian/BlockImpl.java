@@ -63,6 +63,9 @@ public class BlockImpl extends Block implements ISeatProvider {
 	public final io.github.vampirestudios.obsidian.api.obsidian.block.Block block;
 	private final Map<String, Property<?>> blockProperties;
 	private final BlockVariants variants;
+	private final Map<BlockState, VoxelShape> outlineShapes;
+	private final Map<BlockState, VoxelShape> collisionShapes;
+	private final Map<BlockState, VoxelShape> occlusionShapes;
 
 	public BlockImpl(io.github.vampirestudios.obsidian.api.obsidian.block.Block block, Properties settings) {
 		super(prepare(block, settings));
@@ -72,6 +75,9 @@ public class BlockImpl extends Block implements ISeatProvider {
 		this.variants = BlockVariants.consume();
 
 		registerDefaultValues();
+		this.outlineShapes = BlockShapeUtils.cacheShapes(this.stateDefinition, s -> computeShape(s, true, Shapes.block()));
+		this.collisionShapes = BlockShapeUtils.cacheShapes(this.stateDefinition, s -> computeShape(s, false, Shapes.block()));
+		this.occlusionShapes = BlockShapeUtils.cacheShapes(this.stateDefinition, s -> computeShape(s, true, BlockShapeUtils.occlusionFallback(block)));
 	}
 
 	@Override
@@ -292,8 +298,8 @@ public class BlockImpl extends Block implements ISeatProvider {
 	}
 
 	@Override
-	protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack stack, boolean dropExperience) {
-		super.spawnAfterBreak(state, level, pos, stack, dropExperience);
+	protected void spawnAfterBreak(BlockState state, ServerLevel level, BlockPos pos, ItemStack stack, boolean dropExperience, @Nullable Entity entity) {
+		super.spawnAfterBreak(state, level, pos, stack, dropExperience, entity);
 		if (dropExperience) {
 			if (block.dropInformation != null) this.popExperience(level, pos, block.dropInformation.xpDropAmount);
 		}
@@ -301,75 +307,49 @@ public class BlockImpl extends Block implements ISeatProvider {
 
 	@Override
 	public float getShadeBrightness(BlockState state, BlockGetter world, BlockPos pos) {
-		float defaultValue = super.getShadeBrightness(state, world, pos);
-		if (block.information.getBlockSettings() != null) {
-			if (block.information.getBlockSettings().getParentSettings() != null) {
-				return !block.information.getBlockSettings().getParentSettings().translucent ? 0.2F : 1.0F;
-			} else {
-				return !block.information.getBlockSettings().translucent ? 0.2F : 1.0F;
-			}
-		} else {
-			return defaultValue;
-		}
+		var settings = block.information != null ? block.information.getBlockSettings() : null;
+		return settings != null ? (!settings.translucent ? 0.2F : 1.0F) : super.getShadeBrightness(state, world, pos);
 	}
 
 	@Override
 	public boolean isCollisionShapeFullBlock(BlockState state, BlockGetter world, BlockPos pos) {
-		boolean defaultValue = super.isCollisionShapeFullBlock(state, world, pos);
-		if (block.information.getBlockSettings() != null) {
-			if (block.information.getBlockSettings().getParentSettings() != null) {
-				return !block.information.getBlockSettings().getParentSettings().translucent;
-			} else {
-				return !block.information.getBlockSettings().translucent;
-			}
-		} else {
-			return defaultValue;
-		}
+		var settings = block.information != null ? block.information.getBlockSettings() : null;
+		return settings != null ? !settings.translucent : super.isCollisionShapeFullBlock(state, world, pos);
 	}
 
 	@Override
 	public boolean propagatesSkylightDown(BlockState state) {
-		boolean defaultValue = super.propagatesSkylightDown(state);
-		if (block.information.getBlockSettings() != null) {
-			if (block.information.getBlockSettings().getParentSettings() != null) {
-				return block.information.getBlockSettings().getParentSettings().translucent;
-			} else {
-				return block.information.getBlockSettings().translucent;
-			}
-		} else {
-			return defaultValue;
-		}
+		var settings = block.information != null ? block.information.getBlockSettings() : null;
+		return settings != null ? settings.translucent : super.propagatesSkylightDown(state);
 	}
 
 	@Override
 	public VoxelShape getCollisionShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
-		VoxelShape resolved = shapeOf(state, false);
-		return resolved != null ? resolved : Shapes.block();
+		return collisionShapes.getOrDefault(state, Shapes.block());
 	}
 
 	@Override
 	@NullMarked
 	public VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
-		VoxelShape resolved = shapeOf(state, true);
-		return resolved != null ? resolved : Shapes.block();
+		return outlineShapes.getOrDefault(state, Shapes.block());
 	}
 
 	@Override
 	@NullMarked
 	protected VoxelShape getOcclusionShape(BlockState state) {
-		VoxelShape resolved = shapeOf(state, true);
-		return resolved != null ? resolved : BlockShapeUtils.occlusionFallback(block);
+		return occlusionShapes.getOrDefault(state, BlockShapeUtils.occlusionFallback(block));
 	}
 
 	/** The variant's shape when this state has one, otherwise the block-wide shape. */
-	private @Nullable VoxelShape shapeOf(BlockState state, boolean outline) {
+	private VoxelShape computeShape(BlockState state, boolean outline, VoxelShape fallback) {
 		Direction facing = facingOf(state);
 
 		VoxelShape variantShape = variants.shape(state, outline, facing);
 		if (variantShape != null) return variantShape;
 
-		return BlockShapeUtils.resolve(outline ? block.information.outlineShape : block.information.collisionShape,
+		VoxelShape resolved = BlockShapeUtils.resolve(outline ? block.information.outlineShape : block.information.collisionShape,
 				block.information.shape, block.information.shapes, facing);
+		return resolved != null ? resolved : fallback;
 	}
 
 	@Override
@@ -397,6 +377,7 @@ public class BlockImpl extends Block implements ISeatProvider {
 	                            Orientation orientation, boolean movedByPiston) {
 		super.neighborChanged(state, level, pos, sourceBlock, orientation, movedByPiston);
 		RedstoneLogic.onNeighbourChanged(block, level, pos, state, variants.power(), facingOf(state));
+		EventActionHandler.handleBlockEvent(level, pos, null, block, "on_neighbor_update");
 	}
 
 	@Override

@@ -29,6 +29,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.*;
 import net.minecraft.commands.arguments.coordinates.*;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -356,11 +357,11 @@ public class ObsidianAddonLoader {
 		ArgumentBuilder<CommandSourceStack, ?> current = root;
 		for (ParamDef pd : def.params()) {
 			ArgumentBuilder<CommandSourceStack, ?> child = switch (pd.type()) {
-				case INTEGER, TIME -> Commands.argument(pd.name(), IntegerArgumentType.integer());
-				case FLOAT -> Commands.argument(pd.name(), FloatArgumentType.floatArg());
-				case BOOL -> Commands.argument(pd.name(), BoolArgumentType.bool());
-				case TEXT -> Commands.argument(pd.name(), StringArgumentType.greedyString());
-				case WORD -> Commands.argument(pd.name(), StringArgumentType.word());
+				case INTEGER, TIME -> Commands.argument(pd.name(), IntegerArgument.integer());
+				case FLOAT -> Commands.argument(pd.name(), FloatArgument.floatArg());
+				case BOOL -> Commands.argument(pd.name(), BooleanArgument.bool());
+				case TEXT -> Commands.argument(pd.name(), StringArgument.greedyString());
+				case WORD -> Commands.argument(pd.name(), StringArgument.word());
 				case TEAM_COLOR -> Commands.argument(pd.name(), TeamColorArgument.teamColor());
 				case HEX_COLOR -> Commands.argument(pd.name(), HexColorArgument.hexColor());
 				case ENTITY -> Commands.argument(pd.name(), EntityArgument.entity());
@@ -389,12 +390,12 @@ public class ObsidianAddonLoader {
 			disp.register(Commands.literal("obsidian")
 					.then(Commands.literal("reload")
 							// /obsidian reload <pack>
-							.then(Commands.argument("pack", StringArgumentType.word())
-									.suggests((ctx, builder) -> {
+							.then(Commands.argument("pack", StringArgument.word())
+									.suggests(SuggestionProviders.serverOnly((_, _, builder) -> {
 										// manually suggest each key in managers
 										managers.keySet().forEach(builder::suggest);
 										return builder.buildFuture();
-									})
+									}))
 									.executes(ctx -> {
 										String pack = StringArgumentType.getString(ctx, "pack");
 										ScriptManager mgr = managers.get(pack);

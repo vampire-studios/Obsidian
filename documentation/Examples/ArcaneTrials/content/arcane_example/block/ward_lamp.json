@@ -1,0 +1,31 @@
+{
+  "information": {
+    "name": "Ward Lamp",
+    "item_properties": {
+      "item_group": "arcane_example:main"
+    },
+    "block_properties": {
+      "hardness": 1,
+      "resistance": 3,
+      "translucent": false,
+      "mineable": "pickaxe"
+    }
+  },
+  "rendering": {
+    "model": "minecraft:block/sea_lantern"
+  },
+  "events": {
+    "on_neighbor_update": [
+      {
+        "action": "apply_effect",
+        "effect": "minecraft:glowing",
+        "duration": 200,
+        "amplifier": 0,
+        "area": { "radius": 8, "who": "mobs" },
+        "conditions": [
+          { "condition": "redstone_power" }
+        ]
+      }
+    ]
+  }
+}

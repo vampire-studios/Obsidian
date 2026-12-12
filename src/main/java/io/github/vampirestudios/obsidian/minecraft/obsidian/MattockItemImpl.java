@@ -30,7 +30,8 @@ public class MattockItemImpl extends ItemImpl {
 
 	@Override
 	public float getDestroySpeed(ItemStack stack, BlockState state) {
-		if (state.is(BlockTags.MINEABLE_WITH_AXE) || state.is(BlockTags.MINEABLE_WITH_HOE)) {
+		if (state.is(BlockTags.MINEABLE_WITH_AXE) || state.is(BlockTags.MINEABLE_WITH_HOE)
+				|| state.is(BlockTags.MINEABLE_WITH_SHOVEL)) {
 			ToolMaterial mat = tool().getToolMaterial();
 			if (mat != null) return mat.speed();
 		}
@@ -39,7 +40,9 @@ public class MattockItemImpl extends ItemImpl {
 
 	@Override
 	public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) {
-		return super.isCorrectToolForDrops(stack, state) || state.is(BlockTags.MINEABLE_WITH_HOE);
+		return super.isCorrectToolForDrops(stack, state)
+				|| state.is(BlockTags.MINEABLE_WITH_HOE)
+				|| state.is(BlockTags.MINEABLE_WITH_SHOVEL);
 	}
 
 	@Override

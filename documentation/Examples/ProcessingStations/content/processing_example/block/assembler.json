@@ -1,0 +1,29 @@
+{
+  "information": { "name": "Example Assembler" },
+  "behaviour": {
+    "processing": {
+      "type": "furnace",
+      "input_slots": 4,
+      "output_slots": 2,
+      "fuels": ["minecraft:redstone_block"],
+      "recipes": [
+        {
+          "id": "piston",
+          "inputs": [
+            { "id": "#minecraft:planks", "count": 3 },
+            { "id": "minecraft:cobblestone", "count": 4 },
+            "minecraft:iron_ingot",
+            "minecraft:redstone"
+          ],
+          "results": [
+            "minecraft:piston",
+            { "id": "minecraft:stick", "chance": 0.2 }
+          ],
+          "ticks": 200,
+          "experience": 0.5
+        }
+      ]
+    }
+  },
+  "rendering": { "model": "minecraft:block/crafter_north" }
+}

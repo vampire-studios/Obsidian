@@ -38,7 +38,7 @@
       { "action": "send_message", "message": "The charm hums as you pick it up.", "overlay": false }
     ],
     "destroyed": [
-      { "action": "give_item", "item": "minecraft:amethyst_shard", "count": 2 },
+      { "action": "give_item", "id": "minecraft:amethyst_shard", "count": 2 },
       { "action": "send_message", "message": "The charm shatters, leaving shards behind.", "overlay": false }
     ],
     "use_on": [

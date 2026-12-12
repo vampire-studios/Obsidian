@@ -1,5 +1,4 @@
 {
-  "block_type": "block",
   "information": {
     "name": "Alloy Furnace",
     "item_properties": {
@@ -14,32 +13,20 @@
   },
   "behaviour": {
     "processing": {
-      "type": "BLAST_FURNACE",
+      "type": "furnace",
+      "speed": 2,
       "recipes": [
         {
           "id": "fire_alloy",
-          "inputs": [
-            {
-              "item": "ember_foundry_example:alloy_blend"
-            }
-          ],
-          "output": {
-            "item": "ember_foundry_example:ember_alloy",
-            "count": 1
-          },
+          "input": "ember_foundry_example:alloy_blend",
+          "result": "ember_foundry_example:ember_alloy",
           "ticks": 240,
           "experience": 0.5
         }
       ],
       "fuels": [
-        {
-          "item": "minecraft:charcoal",
-          "ticks": 1600
-        },
-        {
-          "item": "minecraft:blaze_rod",
-          "ticks": 2400
-        }
+        "minecraft:charcoal",
+        { "id": "minecraft:blaze_rod", "ticks": 2400, "speed_multiplier": 1.5 }
       ],
       "finished_sound": "minecraft:block.anvil.use",
       "working_particle": "minecraft:smoke"

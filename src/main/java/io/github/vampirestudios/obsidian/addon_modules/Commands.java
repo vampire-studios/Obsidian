@@ -199,8 +199,7 @@ public class Commands implements AddonModule {
 				for (String command : node.executes) {
 					String formatted = sub.replace(command);
 					CommandSourceStack source = ctx.getSource().withPermission(node.getPermissionSetFromInt());
-					source.getServer().getCommands()
-							.getDispatcher().execute(formatted, source);
+					source.getServer().getCommands().performPrefixedCommand(source, formatted);
 				}
 				return 0;
 			});

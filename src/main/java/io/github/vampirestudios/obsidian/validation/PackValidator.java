@@ -1,14 +1,18 @@
 package io.github.vampirestudios.obsidian.validation;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import io.github.vampirestudios.obsidian.BaseGson;
+import io.github.vampirestudios.obsidian.api.obsidian.menu.CustomMenuConfig;
+import io.github.vampirestudios.obsidian.api.obsidian.screen.ScreenStyle;
 import io.github.vampirestudios.obsidian.api.obsidian.block.Block;
 import io.github.vampirestudios.obsidian.api.obsidian.world.Pattern;
 import io.github.vampirestudios.obsidian.api.obsidian.world.Portal;
 import io.github.vampirestudios.obsidian.configPack.AddonPackSource;
 import io.github.vampirestudios.obsidian.configPack.ObsidianAddonInfo;
 import io.github.vampirestudios.obsidian.configPack.ObsidianAddonLoader;
+import io.github.vampirestudios.obsidian.minecraft.obsidian.ContainerLogic;
 import io.github.vampirestudios.obsidian.minecraft.obsidian.SlottedBlockLogic;
 import io.github.vampirestudios.obsidian.serverpack.PreparedSessionPack;
 import io.github.vampirestudios.obsidian.utils.AddonFormats;
@@ -268,6 +272,10 @@ public final class PackValidator {
 	private void validateDefinition(Definition definition) {
 		JsonObject json = definition.json();
 		Path file = definition.file();
+		// An item's, a block's or a crate block's: the same format wherever it is written.
+		if (json.has("menu_config") && json.get("menu_config").isJsonObject()) {
+			validateMenuConfig(file, json.getAsJsonObject("menu_config"));
+		}
 		if (definition.module().equals("world/event")) {
 			validateWorldEvent(file, json);
 		}
@@ -334,59 +342,64 @@ public final class PackValidator {
 		}
 		if (definition.module().equals("block")) {
 			JsonObject behaviour = object(json, "behaviour");
-			if (behaviour.has("processing") || behaviour.has("showcase")) {
+			if (behaviour.has("processing") || behaviour.has("showcase") || behaviour.has("container")) {
 				// Bind only the new behaviours: unrelated adapters may resolve registries or templates.
 				Block block = new Block();
 				block.block_type = string(json, "block_type", "block");
 				block.behaviour = BaseGson.GSON.fromJson(behaviour, Block.Behaviour.class);
 				SlottedBlockLogic.validate(block);
+				if (block.behaviour.container != null && behaviour.getAsJsonObject("container").has("gui")) {
+					guiFields(file, behaviour.getAsJsonObject("container").getAsJsonObject("gui"), "container.gui");
+					// Reports a preset that names nothing, and anything the look places outside the screen.
+					ContainerLogic.strictStyle(block.behaviour.container,
+							ContainerLogic.slotCount(block.behaviour.container));
+				}
 				if (block.behaviour.processing != null) {
 					JsonObject processing = behaviour.getAsJsonObject("processing");
-					fields(file, processing, Set.of("type", "input_slots", "speed", "requires_fuel", "recipes", "fuels",
+					fields(file, processing, Set.of("type", "input_slots", "output_slots", "speed", "requires_fuel", "recipes", "fuels",
+							"recipe_selection", "selection_mode",
 							"keep_progress", "working_sound", "finished_sound", "sound_interval", "working_particle",
 							"comparator", "gui", "automation", "redstone"), "behaviour.processing");
 					if (processing.has("automation")) fields(file, object(processing, "automation"),
 							Set.of("enabled", "top", "bottom", "front", "back", "left", "right"), "processing.automation");
-					for (JsonElement value : processing.getAsJsonArray("recipes")) {
+					// A station whose recipes all come from data packs leaves the list out.
+					JsonArray declared = processing.has("recipes") && processing.get("recipes").isJsonArray()
+							? processing.getAsJsonArray("recipes") : new JsonArray();
+					for (JsonElement value : declared) {
+						// A recipe named by id or tag is a string, with no fields of its own to check here.
+						if (!value.isJsonObject()) continue;
 						JsonObject recipe = value.getAsJsonObject();
-						fields(file, recipe, Set.of("id", "inputs", "output", "ticks", "experience"), "recipe");
-						for (JsonElement input : recipe.getAsJsonArray("inputs")) {
-							fields(file, input.getAsJsonObject(), Set.of("item", "tag", "count"), "recipe input");
+						fields(file, recipe, Set.of("id", "input", "inputs", "result", "results", "output", "ticks", "experience"), "recipe");
+						// A singular names one entry, and a plural may be one entry too rather than a list.
+						for (JsonElement input : entries(recipe, "inputs", "input")) {
+							if (input.isJsonObject()) fields(file, input.getAsJsonObject(), Set.of("item", "id", "tag", "count"), "recipe input");
 						}
-						fields(file, recipe.getAsJsonObject("output"), Set.of("item", "count"), "recipe output");
+						for (JsonElement result : entries(recipe, "results", "result", "output")) {
+							if (result.isJsonObject()) {
+								fields(file, result.getAsJsonObject(), Set.of("id", "item", "count", "components", "chance"), "recipe result");
+							}
+						}
 					}
-					for (var recipe : block.behaviour.processing.recipes) {
+					for (var recipe : block.behaviour.processing.recipeList()) {
 						for (var input : recipe.inputs) {
 							item(file, input.item);
 						}
-						item(file, recipe.output.item);
+						for (var result : recipe.results) {
+							if (result != null) item(file, result.itemId());
+						}
 					}
 					for (var fuel : block.behaviour.processing.fuels) {
 						item(file, fuel.item);
-						item(file, fuel.remainder);
+						item(file, fuel.remainder == null ? null : fuel.remainder.itemId());
 					}
 					if (processing.has("fuels")) {
 						for (JsonElement fuel : processing.getAsJsonArray("fuels")) {
-							fields(file, fuel.getAsJsonObject(), Set.of("item", "ticks", "remainder"), "fuel");
+							if (fuel.isJsonObject()) fields(file, fuel.getAsJsonObject(),
+									Set.of("item", "id", "tag", "ticks", "speed_multiplier", "remainder"), "fuel");
 						}
 					}
 					if (processing.has("gui")) {
-						JsonObject gui = processing.getAsJsonObject("gui");
-						fields(file, gui, Set.of("title", "show_labels", "colors", "progress", "fuel_gauge", "slots"), "processing.gui");
-						if (gui.has("slots") && gui.get("slots").isJsonArray()) {
-							for (JsonElement slot : gui.getAsJsonArray("slots")) {
-								fields(file, slot.getAsJsonObject(), Set.of("x", "y"), "processing.gui.slots");
-							}
-						}
-						if (gui.has("colors")) {
-							fields(file, gui.getAsJsonObject("colors"), Set.of("border", "panel", "slot_border", "slot",
-									"text", "progress_track", "progress_fill", "fuel"), "processing.gui.colors");
-						}
-						for (String bar : List.of("progress", "fuel_gauge")) {
-							if (gui.has(bar)) {
-								fields(file, gui.getAsJsonObject(bar), Set.of("x", "y", "width", "height"), "processing.gui." + bar);
-							}
-						}
+						guiFields(file, processing.getAsJsonObject("gui"), "processing.gui");
 					}
 				}
 				if (block.behaviour.showcase != null) {
@@ -411,7 +424,7 @@ public final class PackValidator {
 			validatePatternShape(file, pattern);
 			if (json.has("offerings")) {
 				for (JsonElement offering : json.getAsJsonArray("offerings")) {
-					fields(file, offering.getAsJsonObject(), Set.of("key", "slot", "item", "tag", "count", "consume"), "offering");
+					fields(file, offering.getAsJsonObject(), Set.of("key", "slot", "id", "item", "tag", "count", "consume"), "offering");
 				}
 			}
 			item(file, pattern.activator);
@@ -483,12 +496,10 @@ public final class PackValidator {
 						boolean recipeFound = processing.has("recipes") && processing.get("recipes").isJsonArray()
 								&& java.util.stream.StreamSupport.stream(processing.getAsJsonArray("recipes").spliterator(), false)
 								.anyMatch(recipe -> recipe.isJsonObject() && objective.recipe.equals(string(recipe.getAsJsonObject(), "id", "")));
-						if (!recipeFound) {
-							if (station.json().has("template")) warning(file, context + " objective " + objective.id
-									+ ": recipe may be inherited; check template for " + objective.recipe);
-							else error(file, context + " objective " + objective.id + ": recipe " + objective.recipe
-									+ " is absent from " + station.file());
-						}
+						// Not written on the station is not the same as missing: it may be named from a recipe file,
+						// inherited from a template, or added by a data pack, none of which can be seen from here.
+						if (!recipeFound) warning(file, context + " objective " + objective.id + ": recipe " + objective.recipe
+								+ " is not written on " + station.file() + "; make sure a recipe file, template or data pack gives the station a recipe with that id");
 					}
 				}
 			}
@@ -660,8 +671,143 @@ public final class PackValidator {
 		return parent.has(key) && parent.get(key).isJsonObject() ? parent.getAsJsonObject(key) : new JsonObject();
 	}
 
+	/** A recipe's entries under a plural or any of its singulars, a lone entry counting as a list of one. */
+	private static List<JsonElement> entries(JsonObject recipe, String plural, String... singulars) {
+		List<JsonElement> entries = new ArrayList<>();
+		List<String> names = new ArrayList<>(List.of(singulars));
+		names.add(plural);
+		for (String name : names) {
+			JsonElement written = recipe.get(name);
+			if (written == null) continue;
+			if (written.isJsonArray()) written.getAsJsonArray().forEach(entries::add);
+			else entries.add(written);
+		}
+		return entries;
+	}
+
 	private static String string(JsonObject object, String key, String fallback) {
 		return object.has(key) ? object.get(key).getAsString() : fallback;
+	}
+
+	/**
+	 * Checks a crate or custom menu: its own fields, its loot pool, and the look it opens in. Written on items,
+	 * on blocks and on crate blocks, all in the same shape.
+	 */
+	private void validateMenuConfig(Path file, JsonObject menu) {
+		fields(file, menu, Set.of("title", "rows", "loot_pool", "gui", "storage"), "menu_config");
+		if (menu.has("storage")) {
+			if (menu.get("storage").isJsonObject()) {
+				fields(file, menu.getAsJsonObject("storage"), Set.of("scope", "key"), "menu_config.storage");
+			}
+			// Reports a scope that is neither player nor shared, and a key that is not an id.
+			BaseGson.GSON.fromJson(menu.get("storage"), io.github.vampirestudios.obsidian.api.obsidian.menu.MenuStorage.class);
+			if (menu.has("loot_pool")) {
+				warning(file, "menu_config has a loot_pool, which makes it a crate; a crate keeps nothing, so its storage is ignored");
+			}
+		}
+
+		int rows = menu.has("rows") && menu.get("rows").isJsonPrimitive() ? menu.get("rows").getAsInt() : 3;
+		if (rows < 1 || rows > 9) {
+			warning(file, "menu_config.rows is " + rows + "; it is clamped to 1-9, so the menu will not be the size asked for");
+		}
+		int slots = Math.clamp(rows, 1, 9) * 9;
+
+		if (menu.has("gui")) {
+			guiFields(file, menu.getAsJsonObject("gui"), "menu_config.gui");
+			CustomMenuConfig config = BaseGson.GSON.fromJson(menu, CustomMenuConfig.class);
+			// Reports a preset that names nothing, and anything the look places outside the screen.
+			config.style().validate(slots, ScreenStyle.WIDTH, ScreenStyle.containerHeight(slots));
+		}
+		if (!menu.has("loot_pool") || !menu.get("loot_pool").isJsonObject()) return;
+
+		JsonObject pool = menu.getAsJsonObject("loot_pool");
+		fields(file, pool, Set.of("mode", "rolls", "unique", "consume", "entries", "reveal_ticks", "reveal_sound",
+				"reward_slots", "reveal_order", "open_sound", "finish_sound", "loot_table", "preview_items"),
+				"menu_config.loot_pool");
+
+		for (JsonElement entry : pool.has("entries") && pool.get("entries").isJsonArray()
+				? pool.getAsJsonArray("entries") : new JsonArray()) {
+			if (entry.isJsonObject()) {
+				fields(file, entry.getAsJsonObject(), Set.of("item", "weight", "chance", "min_count", "max_count",
+						"reveal_sound"), "menu_config.loot_pool entry");
+			}
+		}
+
+		if (pool.has("reward_slots") && pool.get("reward_slots").isJsonArray()) {
+			for (JsonElement slot : pool.getAsJsonArray("reward_slots")) {
+				int index = slot.isJsonPrimitive() ? slot.getAsInt() : -1;
+				if (index < 0 || index >= slots) {
+					warning(file, "menu_config.loot_pool.reward_slots names slot " + index + ", which is outside a "
+							+ rows + "-row menu; that reward falls back to the next free slot");
+				}
+			}
+		}
+		if (pool.has("loot_table") && pool.has("entries") && pool.get("entries").isJsonArray()
+				&& !pool.getAsJsonArray("entries").isEmpty()) {
+			warning(file, "menu_config.loot_pool names a loot_table, so its entries are never rolled");
+		}
+	}
+
+	/**
+	 * Checks the field names of a screen style, wherever one is written — a station's {@code gui}, a container
+	 * block's, a crate's — since every screen Obsidian draws takes the same fields.
+	 *
+	 * @param where what to call it in a report, such as {@code "processing.gui"}
+	 */
+	private void guiFields(Path file, JsonObject gui, String where) {
+		fields(file, gui, Set.of("preset", "style", "title", "show_labels", "frame", "bevel", "large_result", "colors", "textures", "progress", "fuel_gauge", "slots",
+				"book_button", "recipe_book", "selection", "frames", "slot_styles", "labels", "text_shadow",
+				"selection_markers", "cost_marker", "size", "inventory", "animation"), where);
+		if (gui.has("size")) {
+			fields(file, gui.getAsJsonObject("size"), Set.of("width", "height"), where + ".size");
+		}
+		if (gui.has("inventory")) {
+			fields(file, gui.getAsJsonObject("inventory"), Set.of("x", "y"), where + ".inventory");
+		}
+		if (gui.has("animation")) {
+			fields(file, gui.getAsJsonObject("animation"), Set.of("waiting", "landing", "landing_millis",
+					"cycle_millis", "ring"), where + ".animation");
+		}
+		if (gui.has("frames")) {
+			fields(file, gui.getAsJsonObject("frames"), Set.of("panel", "slot", "button"), where + ".frames");
+		}
+		if (gui.has("slot_styles")) {
+			JsonObject styles = gui.getAsJsonObject("slot_styles");
+			fields(file, styles, Set.of("input", "fuel", "output", "inventory", "contents"), where + ".slot_styles");
+			for (var style : styles.entrySet()) {
+				fields(file, style.getValue().getAsJsonObject(), Set.of("border", "edge", "fill", "texture", "large_texture", "empty_icon"),
+						where + ".slot_styles." + style.getKey());
+			}
+		}
+		if (gui.has("labels")) {
+			JsonObject labels = gui.getAsJsonObject("labels");
+			fields(file, labels, Set.of("inputs", "result", "fuel"), where + ".labels");
+			for (var label : labels.entrySet()) {
+				if (!label.getValue().isJsonNull()) fields(file, label.getValue().getAsJsonObject(), Set.of("x", "y"),
+						where + ".labels." + label.getKey());
+			}
+		}
+		if (gui.has("slots") && gui.get("slots").isJsonArray()) {
+			for (JsonElement slot : gui.getAsJsonArray("slots")) {
+				fields(file, slot.getAsJsonObject(), Set.of("x", "y"), where + ".slots");
+			}
+		}
+		if (gui.has("colors")) {
+			fields(file, gui.getAsJsonObject("colors"), Set.of("border", "panel", "slot_border", "slot",
+					"text", "progress_track", "progress_fill", "fuel", "panel_edge", "slot_edge", "text_secondary",
+					"button", "button_hovered", "button_selected", "fuel_track", "button_selected_hovered",
+					"selection_outline", "button_unavailable", "cost_available", "cost_unavailable", "panel_highlight"), where + ".colors");
+		}
+		if (gui.has("textures")) {
+			fields(file, gui.getAsJsonObject("textures"), Set.of("panel", "slot", "large_slot", "recess",
+					"progress", "progress_empty", "fuel", "fuel_empty", "button", "button_hovered",
+					"button_selected", "scroller", "scroller_disabled", "button_selected_hovered", "button_unavailable"), where + ".textures");
+		}
+		for (String bar : List.of("progress", "fuel_gauge")) {
+			if (gui.has(bar)) {
+				fields(file, gui.getAsJsonObject(bar), Set.of("x", "y", "width", "height"), where + "." + bar);
+			}
+		}
 	}
 
 	private void fields(Path file, JsonObject object, Set<String> allowed, String context) {

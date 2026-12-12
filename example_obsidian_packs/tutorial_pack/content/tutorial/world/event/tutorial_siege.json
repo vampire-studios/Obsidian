@@ -97,7 +97,7 @@
     "participation": [
       {
         "action": "give_item",
-        "item": "minecraft:emerald",
+        "id": "minecraft:emerald",
         "count": 2
       },
       {
@@ -108,7 +108,7 @@
     "contribution": [
       {
         "action": "give_item",
-        "item": "tutorial:tutorial_key"
+        "id": "tutorial:tutorial_key"
       }
     ],
     "top": [

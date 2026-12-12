@@ -1,0 +1,50 @@
+{
+  "description": {
+    "name": "Cinder Imp",
+    "spawnable": true,
+    "summonable": true,
+    "vanilla_entity_type": "minecraft:skeleton",
+    "spawn_egg": {
+      "base_color": "#5A1F12",
+      "overlay_color": "#FFC04D"
+    }
+  },
+  "entity_components": {
+    "entity_category": "monster"
+  },
+  "components": {
+    "minecraft:collision_box": { "width": 0.6, "height": 1.9 },
+    "minecraft:health": { "value": 14, "max": 14 },
+    "minecraft:movement": { "value": 0.26 },
+    "minecraft:experience_reward": { "amount": 5 },
+    "minecraft:behavior.float": {},
+    "minecraft:behavior.ranged_attack": {
+      "priority": 2,
+      "attack_radius": 14,
+      "attack_interval_min": 30,
+      "attack_interval_max": 50,
+      "projectile": "minecraft:arrow",
+      "power": 1.6,
+      "inaccuracy": 8,
+      "sound": "minecraft:entity.skeleton.shoot"
+    },
+    "minecraft:behavior.random_stroll": { "priority": 6, "speed_multiplier": 1.0 },
+    "minecraft:behavior.look_at_player": { "priority": 7 },
+    "minecraft:behavior.random_look_around": { "priority": 8 },
+    "minecraft:behavior.hurt_by_target": { "alert_same_type": true },
+    "minecraft:behavior.nearest_attackable_target": { "targets": ["minecraft:player"] }
+  },
+  "events": {
+    "on_death": {
+      "actions": [
+        { "type": "run", "run": [
+          { "action": "spawn_particles_at", "particle": "minecraft:flame", "count": 12, "speed": 0.05, "y": 1 },
+          { "action": "drop_item", "id": "arcane_example:mana_shard", "chance": 0.5 }
+        ] }
+      ]
+    }
+  },
+  "attributes": {
+    "minecraft:follow_range": 20.0
+  }
+}

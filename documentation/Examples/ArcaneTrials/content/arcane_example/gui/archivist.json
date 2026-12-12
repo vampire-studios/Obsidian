@@ -1,0 +1,99 @@
+{
+  "title": "<dark_purple>Archivist",
+  "style": { "preset": "obsidian:dark" },
+  "widgets": [
+    {
+      "id": "kit",
+      "type": "button",
+      "button_type": "basic",
+      "text": "Take the starter kit",
+      "position": { "x": 24, "y": 30, "width": 128, "height": 20 }
+    },
+    {
+      "id": "sigil",
+      "type": "button",
+      "button_type": "basic",
+      "text": "Buy a sigil (50 mana)",
+      "position": { "x": 24, "y": 56, "width": 128, "height": 20 }
+    },
+    {
+      "id": "trophy",
+      "type": "button",
+      "button_type": "basic",
+      "text": "Claim the trophy",
+      "position": { "x": 24, "y": 82, "width": 128, "height": 20 }
+    }
+  ],
+  "events": {
+    "kit": [
+      {
+        "action": "give_item",
+        "id": "arcane_example:focus_crystal",
+        "conditions": [
+          {
+            "condition": "flag",
+            "flag": "arcane_example:kit_claimed",
+            "invert": true,
+            "message": "You have already taken the kit."
+          }
+        ]
+      },
+      {
+        "action": "give_item",
+        "id": "arcane_example:mana_shard",
+        "count": 3,
+        "conditions": [
+          { "condition": "flag", "flag": "arcane_example:kit_claimed", "invert": true }
+        ]
+      },
+      {
+        "action": "give_item",
+        "id": "arcane_example:warden_sigil",
+        "conditions": [
+          { "condition": "flag", "flag": "arcane_example:kit_claimed", "invert": true }
+        ]
+      },
+      { "action": "set_flag", "flag": "arcane_example:kit_claimed" }
+    ],
+    "sigil": [
+      {
+        "action": "give_item",
+        "id": "arcane_example:warden_sigil",
+        "conditions": [
+          {
+            "condition": "counter",
+            "counter": "arcane_example:mana",
+            "spend": 50,
+            "message": "A sigil costs 50 mana."
+          }
+        ]
+      }
+    ],
+    "trophy": [
+      {
+        "action": "give_item",
+        "id": "arcane_example:warden_trophy",
+        "conditions": [
+          {
+            "condition": "flag",
+            "flag": "arcane_example:warden_slain",
+            "message": "Defeat the Ash Warden first."
+          },
+          {
+            "condition": "flag",
+            "flag": "arcane_example:trophy_claimed",
+            "invert": true,
+            "message": "You already hold the trophy."
+          }
+        ]
+      },
+      {
+        "action": "set_flag",
+        "flag": "arcane_example:trophy_claimed",
+        "conditions": [
+          { "condition": "flag", "flag": "arcane_example:warden_slain" }
+        ]
+      }
+    ]
+  }
+}

@@ -3,7 +3,7 @@ package io.github.vampirestudios.obsidian.api.obsidian.block;
 import com.electronwill.nightconfig.core.conversion.Path;
 import io.github.vampirestudios.obsidian.api.obsidian.BlockSettings;
 import io.github.vampirestudios.obsidian.api.obsidian.ItemSettings;
-import io.github.vampirestudios.obsidian.api.obsidian.NameInformation;
+import io.github.vampirestudios.obsidian.api.obsidian.PackText;
 import io.github.vampirestudios.obsidian.registry.ContentRegistries;
 import net.minecraft.resources.Identifier;
 
@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 public class BlockInformation {
-	public NameInformation name;
+	public PackText name;
 	public transient Identifier id;
 
 	@com.google.gson.annotations.SerializedName("block_set_type")
@@ -83,10 +83,18 @@ public class BlockInformation {
 	 * or inherited from a {@code parent}.
 	 */
 	public BlockSettings getBlockSettings() {
-		if (inline(blockSettings) && resolvedBlockSettings != null) return resolvedBlockSettings;
+		if (resolvedBlockSettings != null) return resolvedBlockSettings;
+
+		boolean canCache = true;
+		if (blockSettings instanceof String s) {
+			Identifier id = Identifier.tryParse(s);
+			canCache = id == null || ContentRegistries.BLOCK_SETTINGS.containsKey(id);
+		} else if (blockSettings instanceof Identifier id) {
+			canCache = ContentRegistries.BLOCK_SETTINGS.containsKey(id);
+		}
 
 		BlockSettings settings = BlockSettings.resolve(blockSettings);
-		if (inline(blockSettings)) resolvedBlockSettings = settings;
+		if (canCache) resolvedBlockSettings = settings;
 		return settings;
 	}
 
@@ -96,10 +104,18 @@ public class BlockInformation {
 
 	/** The block item's settings, resolved the same way as {@link #getBlockSettings()}. */
 	public ItemSettings getItemSettings() {
-		if (inline(itemSettings) && resolvedItemSettings != null) return resolvedItemSettings;
+		if (resolvedItemSettings != null) return resolvedItemSettings;
+
+		boolean canCache = true;
+		if (itemSettings instanceof String s) {
+			Identifier id = Identifier.tryParse(s);
+			canCache = id == null || ContentRegistries.ITEM_SETTINGS.containsKey(id);
+		} else if (itemSettings instanceof Identifier id) {
+			canCache = ContentRegistries.ITEM_SETTINGS.containsKey(id);
+		}
 
 		ItemSettings settings = ItemSettings.resolve(itemSettings);
-		if (inline(itemSettings)) resolvedItemSettings = settings;
+		if (canCache) resolvedItemSettings = settings;
 		return settings;
 	}
 

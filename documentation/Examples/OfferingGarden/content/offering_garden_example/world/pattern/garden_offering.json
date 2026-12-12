@@ -16,17 +16,17 @@
     {
       "key": "S",
       "slot": 0,
-      "item": "minecraft:gold_ingot"
+      "id": "minecraft:gold_ingot"
     },
     {
       "key": "M",
       "slot": 0,
-      "item": "minecraft:amethyst_shard"
+      "id": "minecraft:amethyst_shard"
     },
     {
       "key": "E",
       "slot": 0,
-      "item": "minecraft:emerald"
+      "id": "minecraft:emerald"
     }
   ],
   "events": {
@@ -37,8 +37,7 @@
       },
       {
         "action": "give_item",
-        "item": "offering_garden_example:garden_sigil",
-        "count": 1
+        "id": "offering_garden_example:garden_sigil"
       },
       {
         "action": "send_message",

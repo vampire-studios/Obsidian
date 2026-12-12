@@ -75,7 +75,7 @@ public class PortalEntityRenderer extends EntityRenderer<PortalEntity, PortalEnt
 				state.alpha = 1.0F;
 			}
 		}
-		state.alpha = Mth.clamp(state.alpha, 0.0F, 1.0F);
+		state.alpha = Math.clamp(state.alpha, 0.0F, 1.0F);
 	}
 
 	@Override

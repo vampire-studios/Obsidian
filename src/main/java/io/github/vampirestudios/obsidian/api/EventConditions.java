@@ -170,6 +170,8 @@ public final class EventConditions {
 			case "has_effect" -> Result.of(hasEffect(ctx, condition));
 			case "gamemode" -> Result.of(gamemode(ctx, condition));
 			case "riding" -> Result.of(riding(ctx, condition));
+			case "flag" -> Result.of(playerValue(ctx, condition, "flag") instanceof Double value && value != 0.0D);
+			case "counter" -> counter(ctx, condition);
 
 			// -- the block -------------------------------------------------------------------------
 			case "block_is" -> Result.of(blockIs(ctx, ctx.pos(), condition));
@@ -177,6 +179,7 @@ public final class EventConditions {
 			case "block_property" -> Result.of(blockProperty(ctx, condition));
 			case "block_at_offset" -> Result.of(blockAtOffset(ctx, condition));
 			case "standing_on" -> Result.of(standingOn(ctx, condition));
+			case "redstone_power" -> Result.of(redstonePower(ctx, condition));
 
 			// -- the world -------------------------------------------------------------------------
 			case "dimension" -> Result.of(dimension(ctx, condition));
@@ -293,6 +296,34 @@ public final class EventConditions {
 		return ctx.heldStack().has(type);
 	}
 
+	// -- player state ----------------------------------------------------------------------------
+
+	/** The player's stored value under the name the condition gives, or null when it cannot be read. */
+	private static @Nullable Double playerValue(InteractionContext ctx, Map<String, Object> condition, String keyName) {
+		if (!(ctx.player() instanceof ServerPlayer player)) {
+			LOGGER.warn("Condition \"{}\" needs a player, but this event does not have one.", keyName);
+			return null;
+		}
+		if (!(condition.get(keyName) instanceof String key) || key.isBlank()) {
+			LOGGER.warn("Condition \"{}\" is missing the required \"{}\" name.", keyName, keyName);
+			return null;
+		}
+		return PlayerState.get(player, key);
+	}
+
+	/**
+	 * Whether a counter sits in a range. With {@code spend} it is also a price: the counter has to hold at
+	 * least that much, and it is taken once every other condition has passed — the same way
+	 * {@code has_item} takes a key.
+	 */
+	private static Result counter(InteractionContext ctx, Map<String, Object> condition) {
+		Double value = playerValue(ctx, condition, "counter");
+		if (value == null || !inRange(value, condition)) return Result.FAIL;
+
+		if (!(condition.get("spend") instanceof Number spend) || spend.doubleValue() <= 0.0D) return Result.PASS;
+		return value >= spend.doubleValue() ? new Result(true, List.of(condition)) : Result.FAIL;
+	}
+
 	// -- player conditions -----------------------------------------------------------------------
 
 	private static boolean playerState(InteractionContext ctx, String state) {
@@ -407,6 +438,17 @@ public final class EventConditions {
 			if (state.is(TagKey.create(Registries.BLOCK, Identifier.parse(tag)))) return true;
 		}
 		return false;
+	}
+
+	/**
+	 * The strongest redstone signal reaching the event's block. With no bounds given any signal at all
+	 * passes, which is the usual question; {@code min}, {@code max} and {@code equals} ask about strength.
+	 */
+	private static boolean redstonePower(InteractionContext ctx, Map<String, Object> condition) {
+		if (ctx.pos() == null) return false;
+		int power = ctx.level().getBestNeighborSignal(ctx.pos());
+		boolean bounded = condition.containsKey("min") || condition.containsKey("max") || condition.containsKey("equals");
+		return bounded ? inRange(power, condition) : power > 0;
 	}
 
 	/** Compares one state property of the clicked block, by the property's own value names. */
@@ -639,6 +681,14 @@ public final class EventConditions {
 	private static void consume(InteractionContext ctx, Map<String, Object> condition) {
 		Player player = ctx.player();
 		if (player == null || player.getAbilities().instabuild) return;
+
+		if ("counter".equals(condition.get("condition"))) {
+			if (player instanceof ServerPlayer serverPlayer && condition.get("counter") instanceof String key
+					&& condition.get("spend") instanceof Number spend) {
+				PlayerState.add(serverPlayer, key, -spend.doubleValue(), 0.0D, null);
+			}
+			return;
+		}
 
 		// The same stacks the condition counted, so what gets taken is what was checked.
 		int remaining = requiredCount(condition);

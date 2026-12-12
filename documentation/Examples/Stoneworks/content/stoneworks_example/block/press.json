@@ -1,5 +1,4 @@
 {
-  "block_type": "block",
   "information": {
     "name": "Stoneworks Press",
     "item_properties": {
@@ -14,37 +13,19 @@
   },
   "behaviour": {
     "processing": {
-      "type": "PRESS",
+      "type": "processor",
       "recipes": [
         {
           "id": "rough_paver",
-          "inputs": [
-            {
-              "item": "stoneworks_example:stone_grit",
-              "count": 4
-            }
-          ],
-          "output": {
-            "item": "stoneworks_example:rough_paver",
-            "count": 1
-          },
-          "ticks": 120,
-          "experience": 0
+          "input": { "id": "stoneworks_example:stone_grit", "count": 4 },
+          "result": "stoneworks_example:rough_paver",
+          "ticks": 120
         },
         {
           "id": "polished_paver",
-          "inputs": [
-            {
-              "item": "stoneworks_example:rough_paver",
-              "count": 1
-            }
-          ],
-          "output": {
-            "item": "stoneworks_example:polished_paver",
-            "count": 1
-          },
-          "ticks": 120,
-          "experience": 0
+          "input": "stoneworks_example:rough_paver",
+          "result": "stoneworks_example:polished_paver",
+          "ticks": 120
         }
       ]
     }

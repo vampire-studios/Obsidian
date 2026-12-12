@@ -42,7 +42,6 @@ Create `content/examplepack/block/cheese_block.json`:
 
 ```json
 {
-  "block_type": "block",
   "information": {
     "name": "Cheese Block",
     "block_properties": {

@@ -5,7 +5,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
+import com.mojang.blaze3d.Blaze3D;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
@@ -180,7 +180,7 @@ public class ContentPackEditorScreen extends Screen {
 	}
 
 	private void openPath(Path path) {
-		Util.getPlatform().openPath(path);
+		Blaze3D.openPath(path);
 	}
 
 	private @Nullable Path getSelectedAddonDir() {
@@ -218,8 +218,8 @@ public class ContentPackEditorScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
 
 		int left = this.width / 2 - 155;
 		int top = this.height / 2 - 80;

@@ -1,0 +1,14 @@
+{
+  "version": 5,
+  "format": "JSON",
+  "addon": {
+    "id": "arcane_example",
+    "name": "Arcane Trials",
+    "version": "1.0.0",
+    "description": "A mana resource with a HUD bar, key-bound abilities, a two-phase boss, a ranged mob and an NPC.",
+    "authors": [
+      "Obsidian Examples"
+    ],
+    "format": "obsidian"
+  }
+}

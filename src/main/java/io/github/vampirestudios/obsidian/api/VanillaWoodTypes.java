@@ -17,6 +17,8 @@ public class VanillaWoodTypes {
 			.put(Identifier.withDefaultNamespace("cherry"), WoodType.CHERRY)
 			.put(Identifier.withDefaultNamespace("jungle"), WoodType.JUNGLE)
 			.put(Identifier.withDefaultNamespace("dark_oak"), WoodType.DARK_OAK)
+			.put(Identifier.withDefaultNamespace("pale_oak"), WoodType.PALE_OAK)
+			.put(Identifier.withDefaultNamespace("poplar"), WoodType.POPLAR)
 			.put(Identifier.withDefaultNamespace("crimson"), WoodType.CRIMSON)
 			.put(Identifier.withDefaultNamespace("warped"), WoodType.WARPED)
 			.put(Identifier.withDefaultNamespace("mangrove"), WoodType.MANGROVE)
@@ -29,9 +31,9 @@ public class VanillaWoodTypes {
 
 	public static WoodType get(Identifier woodType) {
 		WoodType woodType1 = SOUND_TYPES.get(woodType);
-		if (WoodType.values().toList().contains(woodType1)) {
+		if (woodType1 != null) {
 			return woodType1;
-		} else if (ContentRegistries.BLOCK_SET_TYPES.containsKey(woodType)) {
+		} else if (ContentRegistries.WOOD_TYPES.containsKey(woodType)) {
 			return ContentUtils.getWoodType(woodType);
 		} else {
 			throw new IllegalStateException("No wood type known with name " + woodType);

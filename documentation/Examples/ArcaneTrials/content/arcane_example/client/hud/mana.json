@@ -1,0 +1,28 @@
+{
+  "anchor": "bottom",
+  "x": 10,
+  "y": -58,
+  "elements": [
+    { "type": "icon", "item": "minecraft:amethyst_shard", "x": -18, "y": -6 },
+    {
+      "type": "bar",
+      "value": "counter:arcane_example:mana",
+      "max": 100,
+      "width": 81,
+      "height": 5,
+      "color": "#8A5BFF",
+      "background": "#80000000",
+      "border": "#FF000000"
+    },
+    {
+      "type": "text",
+      "text": "{value} / {max}",
+      "value": "counter:arcane_example:mana",
+      "max": 100,
+      "x": 40,
+      "y": -10,
+      "align": "center",
+      "color": "#C9B5FF"
+    }
+  ]
+}

@@ -42,7 +42,7 @@ public class BackroomsStructure extends Structure {
 		// Use the level enum to adjust the structure generation
 		int seaLevel = context.chunkGenerator().getSeaLevel();
 		BlockPos centerPos = builder.getBoundingBox().getCenter();
-		int topY = context.chunkGenerator().getBaseHeight(centerPos.getX(), centerPos.getZ(), Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
+		int topY = context.chunkGenerator().getFirstOccupiedHeight(centerPos.getX(), centerPos.getZ(), Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
 		int verticalOffset = Mth.randomBetweenInclusive(random, seaLevel, topY);
 		builder.offsetPiecesVertically(verticalOffset - centerPos.getY());
 

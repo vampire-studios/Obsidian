@@ -4,7 +4,7 @@ import io.github.vampirestudios.obsidian.api.obsidian.entity.Component;
 
 public class ExperienceRewardComponent extends Component {
 
-	public float width;
-	public float height;
+	/** Experience points dropped when a player kills the mob. */
+	public int amount = 0;
 
 }

@@ -49,23 +49,26 @@ public class Blocks implements AddonModule {
 		io.github.vampirestudios.obsidian.api.obsidian.block.Block block = getBlock(addon, file);
 		if (block == null) return;
 
-		// Before anything reads block.information — a block that declares none gets the template's.
-		applyTemplate(block);
-		SlottedBlockLogic.validate(block);
-
-		Identifier blockId = Identifier.fromNamespaceAndPath(modInfo.modId(), AddonFormats.baseName(file));
-		// Asked before the block is built: a built one that cannot be registered leaves a registry entry
-		// behind that stops the game finishing startup at all.
-		if (alreadyRegistered(BuiltInRegistries.BLOCK, blockId, "block", file.getName())) return;
-
-		block.information.id = blockId;
-
-		BlockBehaviour.Properties blockProps = createBlockProperties(block, blockId);
-		Item.Properties itemProps = createItemProperties(block, blockId);
-		ResourceKey<CreativeModeTab> tab = getCreativeTab(block);
-		RegistryHelperBlockExpanded registry = new RegistryHelperBlockExpanded(modInfo.modId());
-
 		try {
+			// Before anything reads block.information — a block that declares none gets the template's.
+			applyTemplate(block);
+			if (block.information == null) {
+				block.information = new BlockInformation();
+			}
+			SlottedBlockLogic.validate(block);
+
+			Identifier blockId = Identifier.fromNamespaceAndPath(modInfo.modId(), AddonFormats.baseName(file));
+			// Asked before the block is built: a built one that cannot be registered leaves a registry entry
+			// behind that stops the game finishing startup at all.
+			if (alreadyRegistered(BuiltInRegistries.BLOCK, blockId, "block", file.getName())) return;
+
+			block.information.id = blockId;
+
+			BlockBehaviour.Properties blockProps = createBlockProperties(block, blockId);
+			Item.Properties itemProps = createItemProperties(block, blockId);
+			ResourceKey<CreativeModeTab> tab = getCreativeTab(block);
+			RegistryHelperBlockExpanded registry = new RegistryHelperBlockExpanded(modInfo.modId());
+
 			registerSpecificBlockType(block, blockId, blockProps, itemProps, registry, tab);
 			registerAdditionalFeatures(block, blockId, registry);
 
@@ -84,7 +87,7 @@ public class Blocks implements AddonModule {
 		} catch (Exception e) {
 			// Not getBlockType() — an unknown block_type is one of the things that lands us here,
 			// and re-parsing it would throw straight back out of the handler.
-			if (BlockType.OXIDIZING_BLOCK.name().equalsIgnoreCase(block.block_type)) {
+			if (BlockType.OXIDIZING_BLOCK.name().equalsIgnoreCase(block.block_type) && block.oxidizable_properties != null) {
 				getOxidationStageIds(block).forEach(id -> failedRegistering("block", id.toString(), e));
 			} else {
 				failedRegistering("block", file.getName(), e);
@@ -202,7 +205,7 @@ public class Blocks implements AddonModule {
 				Block paintingTable = registry.registerBlock(new PaintingTableBlock(block, blockProps), block, blockId.getPath(), itemProps, itemGroup);
 				OBE.PAINTING_TABLE.addValidBlock(paintingTable);
 			}
-			case BLOCK, WOOD -> {
+			case BLOCK -> {
 				if (SlottedBlockLogic.enabled(block)) {
 					registerSlottedBlock(blockId, block, blockProps, itemProps, registry, itemGroup, false);
 				} else if (ContainerLogic.isContainer(block)) {
@@ -213,6 +216,15 @@ public class Blocks implements AddonModule {
 					registry.registerBlock(new PowerableBlockImpl(block, blockProps), block, blockId.getPath(), itemProps, itemGroup);
 				} else {
 					registry.registerBlock(new BlockImpl(block, blockProps), block, blockId.getPath(), itemProps, itemGroup);
+				}
+			}
+			case WOOD -> {
+				if (SlottedBlockLogic.enabled(block)) {
+					registerSlottedBlock(blockId, block, blockProps, itemProps, registry, itemGroup, false);
+				} else if (ContainerLogic.isContainer(block)) {
+					registerContainerBlock(blockId, block, blockProps, itemProps, registry, itemGroup, false);
+				} else {
+					registry.registerBlock(new PillarBlockImpl(block, blockProps), block, blockId.getPath(), itemProps, itemGroup);
 				}
 			}
 			case HORIZONTAL_DIRECTIONAL -> {
@@ -240,8 +252,10 @@ public class Blocks implements AddonModule {
 					registry.registerBlock(new FacingBlockImpl(block, blockProps), block, blockId.getPath(), itemProps, itemGroup);
 			case BED ->
 					registry.registerBlock(new BedBlockImpl(block, blockProps), block, blockId.getPath(), itemProps, itemGroup);
-			case CAMPFIRE ->
-					registry.registerBlock(new CampfireBlockImpl(block.campfire_properties, blockProps), block, blockId.getPath(), itemProps, itemGroup);
+			case CAMPFIRE -> {
+				Block campfire = registry.registerBlock(new CampfireBlockImpl(block.campfire_properties, blockProps), block, blockId.getPath(), itemProps, itemGroup);
+				BlockEntityTypes.CAMPFIRE.addValidBlock(campfire);
+			}
 			case STAIRS ->
 					registry.registerBlock(new StairsImpl(block, blockProps), block, blockId.getPath(), itemProps, itemGroup);
 			case SLAB ->
@@ -305,13 +319,12 @@ public class Blocks implements AddonModule {
 					registry.registerBlock(new HorizontalFacingPlantBlockImpl(block, blockProps.noCollision().instabreak()),
 							block, blockId.getPath(), itemProps, itemGroup);
 			case SAPLING -> registry.registerBlock(new SaplingBaseBlock(block,
-						blockProps.noCollision().randomTicks().instabreak().sound(net.minecraft.world.level.block.SoundType.GRASS)),
+						blockProps.noCollision().randomTicks().instabreak().sound(net.minecraft.world.level.block.sounds.BlockSoundSets.GRASS)),
 					block, blockId.getPath(), itemProps, itemGroup);
 			case TORCH -> registry.registerBlock(new TorchBaseBlock(blockProps), block, blockId.getPath(), itemProps, itemGroup);
 			case BEEHIVE -> {
 				Block beehive = registry.registerBlock(new BeehiveBlock(blockProps), block, blockId.getPath(), itemProps, itemGroup);
-				REGISTRY_HELPER.registerBlockEntity(FabricBlockEntityTypeBuilder.create(BeehiveBlockEntity::new, beehive),
-						blockId.getPath() + "_beehive_be");
+				BlockEntityTypes.BEEHIVE.addValidBlock(beehive);
 			}
 			case LEAVES -> registry.registerLeavesBlock(block, blockProps, blockId.getPath(), itemProps);
 			case LADDER ->
@@ -330,7 +343,7 @@ public class Blocks implements AddonModule {
 				}
 			}
 			case HORIZONTAL_FACING_DOUBLE_PLANT ->
-					registry.registerDoubleBlock(new TallFlowerBlock(blockProps.noCollision().instabreak()),
+					registry.registerDoubleBlock(new HorizontalFacingTallFlowerBlockImpl(blockProps.noCollision().instabreak()),
 							block, blockId.getPath(), itemProps);
 			case HANGING_DOUBLE_LEAVES ->
 					registry.registerHangingTallBlock(new HangingDoubleLeaves(blockProps.noCollision().instabreak()),
@@ -380,8 +393,10 @@ public class Blocks implements AddonModule {
 			registry.registerBlock(new PathBlockImpl(net.minecraft.world.level.block.Blocks.DIRT, blockProps, block), block, blockId.getPath(), itemProps, itemGroup);
 		else if (info.lantern)
 			registry.registerBlock(new LanternBlock(blockProps), block, blockId.getPath(), itemProps, itemGroup);
-		else if (info.barrel)
-			registry.registerBlock(new BarrelBlock(blockProps), block, blockId.getPath(), itemProps, itemGroup);
+		else if (info.barrel) {
+			Block barrel = registry.registerBlock(new BarrelBlock(blockProps), block, blockId.getPath(), itemProps, itemGroup);
+			BlockEntityTypes.BARREL.addValidBlock(barrel);
+		}
 		else if (info.leaves) registry.registerLeavesBlock(block, blockProps, blockId.getPath(), itemProps);
 		else if (info.chains)
 			registry.registerBlock(new ChainBlock(blockProps), block, blockId.getPath(), itemProps, itemGroup);
@@ -426,7 +441,8 @@ public class Blocks implements AddonModule {
 	private void registerExtraVariants(io.github.vampirestudios.obsidian.api.obsidian.block.Block block,
 	                                   RegistryHelperBlockExpanded registry) {
 		var info = block.additional_information;
-		net.minecraft.world.level.block.state.properties.WoodType woodType = getWoodTypeForSounds(info);
+		WoodType woodType = block.information.woodType != null ? woodType(block) : getWoodTypeForSounds(info);
+		BlockSetType setType = block.information.blockSetType != null ? blockSetType(block) : woodType.setType();
 
 		for (CompanionBlocks.Declared variant : CompanionBlocks.declared(block)) {
 			Identifier id = variant.id();
@@ -437,24 +453,24 @@ public class Blocks implements AddonModule {
 				case WALL -> new WallImpl(block, props);
 				case FENCE -> new FenceImpl(block, props);
 				case FENCE_GATE -> new FenceGateImpl(block, props, woodType);
-				case BUTTON -> new ButtonBlock(woodType.setType(), 30, props);
-				case PRESSURE_PLATE -> new PressurePlateBlock(woodType.setType(), props);
-				case DOOR -> new DoorBlock(woodType.setType(), props);
-				case TRAPDOOR -> new TrapDoorBlock(woodType.setType(), props);
+				case BUTTON -> new ButtonBlock(setType, block.information.wooden_button ? 30 : 20, props);
+				case PRESSURE_PLATE -> new PressurePlateBlock(setType, props);
+				case DOOR -> new DoorBlock(setType, props);
+				case TRAPDOOR -> new TrapDoorBlock(setType, props);
 			};
 			registry.registerBlock(companion, block, id.getPath(), variant.tab(), createItemProperties(block, id));
 		}
 	}
 
 	private net.minecraft.world.level.block.state.properties.WoodType getWoodTypeForSounds(AdditionalBlockInformation info) {
-		if (info.overworldLike) return WoodType.ACACIA;
 		if (info.netherLike) return WoodType.CRIMSON;
-		if (info.bambooLike) return WoodType.BAMBOO; // assuming you have a flag; adjust if needed
+		if (info.bambooLike) return WoodType.BAMBOO;
+		if (info.overworldLike) return WoodType.ACACIA;
 		return WoodType.CHERRY;
 	}
 
 	private BlockSetType blockSetType(io.github.vampirestudios.obsidian.api.obsidian.block.Block block) {
-		if (block.information.blockSetType == null) return BlockSetType.OAK;
+		if (block.information.blockSetType == null) return BlockSetType.DEFAULT_WOOD;
 		return VanillaBlockSetTypes.get(block.information.blockSetType);
 	}
 
@@ -584,7 +600,7 @@ public class Blocks implements AddonModule {
 	private void registerToContentRegistries(io.github.vampirestudios.obsidian.api.obsidian.block.Block block, Identifier blockId) {
 		if (block.getBlockType() == BlockType.OXIDIZING_BLOCK) {
 			getOxidationStageIds(block).forEach(id -> {
-				if (ContentRegistries.BLOCKS.get(id) != null) {
+				if (ContentRegistries.BLOCKS.get(id).isEmpty()) {
 					register(ContentRegistries.BLOCKS, "block", id, block);
 				}
 			});

@@ -6,7 +6,6 @@ import io.github.vampirestudios.obsidian.api.obsidian.block.WoodType;
 import io.github.vampirestudios.obsidian.registry.ContentRegistries;
 import io.github.vampirestudios.obsidian.utils.AddonFormats;
 import io.github.vampirestudios.obsidian.utils.BasicAddonInfo;
-import net.fabricmc.fabric.api.object.builder.v1.block.type.WoodTypeBuilder;
 import net.minecraft.resources.Identifier;
 
 import java.io.File;
@@ -32,18 +31,10 @@ public class WoodTypes implements AddonModule {
 			if (woodTypes.id == null)
 				woodTypes.id = Identifier.fromNamespaceAndPath(id.modId(), AddonFormats.baseName(file));
 
-			registerSoundIfNotFound(woodTypes.soundType);
-			registerSoundIfNotFound(woodTypes.hangingSignSoundType);
 			registerSoundIfNotFound(woodTypes.fenceGateClose);
 			registerSoundIfNotFound(woodTypes.fenceGateOpen);
 
 			register(ContentRegistries.WOOD_TYPES, "block_set_types", identifier, woodTypes);
-			new WoodTypeBuilder()
-					.soundType(getSoundType(woodTypes.soundType))
-					.hangingSignSoundType(getSoundType(woodTypes.hangingSignSoundType))
-					.fenceGateCloseSound(getSoundEvent(woodTypes.fenceGateClose))
-					.fenceGateOpenSound(getSoundEvent(woodTypes.fenceGateOpen))
-					.register(woodTypes.id, getBlockSetType(woodTypes.setType));
 		} catch (Exception e) {
 			failedRegistering("wood_types", file.getName(), e);
 		}

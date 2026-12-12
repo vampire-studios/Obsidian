@@ -186,6 +186,7 @@ loaded but not yet documented.
 | `world/event`                                | [World events](./formats/WorldEvents.md)                                                                               |
 | `world/pattern`                              | [Patterns](./formats/Patterns.md)                                                                                      |
 | `world/portal`                               | [Portals](./formats/Portals.md)                                                                                        |
+| `world/trigger`                              | [Triggers](./formats/Triggers.md) — actions on joining, dying, killing, or a timer                                     |
 | `villager/profession`, `villager/biome_type` | [Villagers](./formats/Villagers.md) — professions and biome types                                                      |
 
 ### Misc
@@ -197,6 +198,8 @@ loaded but not yet documented.
 | `item/potion`                                | [Potions](./formats/Potions.md)              |
 | `command`                                    | [Custom commands](./formats/Commands.md)     |
 | `gui`                                        | GUI/screen definitions                       |
+| `client/hud`                                 | [HUDs](./formats/Huds.md)                    |
+| `key_binding`                                | [Key bindings](./formats/KeyBindings.md)     |
 | `fuel_source/cooking`, `fuel_source/brewing` | [Fuel sources](./formats/FuelSources.md)     |
 | `particle`                                   | [Particles](./formats/Particles.md)          |
 

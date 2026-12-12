@@ -1,11 +1,14 @@
 package io.github.vampirestudios.obsidian.api;
 
+import com.google.gson.JsonObject;
 import io.github.vampirestudios.obsidian.BaseGson;
+import io.github.vampirestudios.obsidian.api.obsidian.ItemStackSpec;
 import io.github.vampirestudios.obsidian.api.obsidian.item.Item;
 import io.github.vampirestudios.obsidian.api.obsidian.item.UseActions;
 import io.github.vampirestudios.obsidian.api.obsidian.menu.CustomMenuConfig;
 import io.github.vampirestudios.obsidian.api.obsidian.world.Portal;
 import io.github.vampirestudios.obsidian.minecraft.CrateMenus;
+import io.github.vampirestudios.obsidian.minecraft.JsonGuis;
 import io.github.vampirestudios.obsidian.addon_modules.Portals;
 import io.github.vampirestudios.obsidian.minecraft.obsidian.PortalEntity;
 import io.github.vampirestudios.obsidian.minecraft.obsidian.PortalStabilityManager;
@@ -13,6 +16,7 @@ import io.github.vampirestudios.obsidian.registry.ContentRegistries;
 import io.github.vampirestudios.obsidian.registry.OItemComponents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ItemParticleOption;
@@ -44,6 +48,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -77,6 +82,19 @@ public class EventActionHandler {
 
 	/** Actions that need both a player and the block they clicked. */
 	private static final Set<String> USE_ON_ACTIONS = Set.of("convert_item");
+
+	/** Player actions that make sense for any living entity, and so can be pointed at a target instead. */
+	private static final Set<String> LIVING_ACTIONS = Set.of(
+			"apply_effect", "remove_effect", "clear_effects", "heal", "damage", "ignite", "extinguish");
+
+	/** The ones that, left to themselves, pick the target over the player. */
+	private static final Set<String> SUBJECT_ACTIONS = Set.of("damage", "ignite", "extinguish");
+
+	/** Twenty minutes: long enough for any telegraphed effect, short enough that a typo is not forever. */
+	private static final int MAX_DELAY = 24000;
+	private static final int MAX_PENDING = 4096;
+	private static final double MAX_AREA_RADIUS = 64.0D;
+	private static final double MAX_AREA_ENTITIES = 256.0D;
 
 	/**
 	 * Whether an action acts on a player rather than on the world.
@@ -335,10 +353,29 @@ public class EventActionHandler {
 									  String event, InteractionContext ctx) {
 		if (level.isClientSide()) return;
 
-		for (Map<String, Object> actionConfig : block.getEventActions(event)) {
-			dispatch(ctx, (String) actionConfig.get("action"), actionConfig, event);
+		List<Map<String, Object>> actions = block.getEventActions(event);
+		if (actions.isEmpty()) return;
+
+		// A block event that changes blocks can set off the block events next to it, and they it. Past a
+		// few levels that is a loop rather than a chain, and it is cut off before it takes the server down.
+		if (blockEventDepth >= MAX_BLOCK_EVENT_DEPTH) {
+			LOGGER.warn("Block event \"{}\" at {} is nested {} deep and was stopped; its actions are probably "
+					+ "triggering each other.", event, ctx.pos(), blockEventDepth);
+			return;
+		}
+
+		blockEventDepth++;
+		try {
+			for (Map<String, Object> actionConfig : actions) {
+				dispatch(ctx, (String) actionConfig.get("action"), actionConfig, event);
+			}
+		} finally {
+			blockEventDepth--;
 		}
 	}
+
+	private static final int MAX_BLOCK_EVENT_DEPTH = 8;
+	private static int blockEventDepth;
 
 	/** Handles the actions that act on a position rather than a player. */
 	private static void handlePositionalAction(InteractionContext ctx, String action, Map<String, Object> actionConfig) {
@@ -599,7 +636,7 @@ public class EventActionHandler {
 		if (!(level instanceof ServerLevel serverLevel)) return;
 
 		BlockState state = level.getBlockState(pos);
-		for (ItemStack drop : Block.getDrops(state, serverLevel, pos, null)) {
+		for (ItemStack drop : Block.getDrops(state, serverLevel, pos, null, null, ItemStack.EMPTY)) {
 			Block.popResource(level, pos, drop);
 		}
 	}
@@ -659,29 +696,51 @@ public class EventActionHandler {
 		if (!rolled(actionConfig)) return;
 
 		try {
-			String missing = missingContext(ctx, action);
+			// An area action finds its own subjects, so all it needs from the trigger is somewhere to look.
+			String missing = actionConfig.get("area") instanceof Map<?, ?>
+					? (ctx.position() == null ? "a position" : null)
+					: missingContext(ctx, action, actionConfig);
 			if (missing != null) {
 				LOGGER.warn("Action \"{}\" needs {}, but the \"{}\" event does not have one.", action, missing, event);
 				return;
 			}
 
-			// Checked after the context, so an action that cannot run anyway never consumes a key.
+			// Checked after the context, so an action that cannot run anyway never consumes a key — and
+			// before any delay, so a price is paid when the player acts rather than when the effect lands.
 			if (!EventConditions.pass(ctx, actionConfig)) return;
 
-			if (POSITIONAL_ACTIONS.contains(action)) {
-				handlePositionalAction(ctx, action, actionConfig);
-			} else if (USE_ON_ACTIONS.contains(action)) {
-				handleUseOnAction(ctx, action, actionConfig);
-			} else {
-				handlePlayerAction(ctx, action, actionConfig);
+			int delay = delayOf(actionConfig);
+			if (delay > 0) {
+				schedule(ctx, action, actionConfig, delay);
+				return;
 			}
+			perform(ctx, action, actionConfig);
 		} catch (Exception e) {
 			LOGGER.error("Failed to handle action: {}", action, e);
 		}
 	}
 
+	/** Runs an action whose chance, conditions and delay are already dealt with. */
+	private static void perform(InteractionContext ctx, String action, Map<String, Object> actionConfig) {
+		if (actionConfig.get("area") instanceof Map<?, ?> area) {
+			performInArea(ctx, action, actionConfig, area);
+		} else {
+			execute(ctx, action, actionConfig);
+		}
+	}
+
+	private static void execute(InteractionContext ctx, String action, Map<String, Object> actionConfig) {
+		if (POSITIONAL_ACTIONS.contains(action)) {
+			handlePositionalAction(ctx, action, actionConfig);
+		} else if (USE_ON_ACTIONS.contains(action)) {
+			handleUseOnAction(ctx, action, actionConfig);
+		} else {
+			handlePlayerAction(ctx, action, actionConfig);
+		}
+	}
+
 	/** What the action needs and the context lacks, phrased for the log, or null when it can run. */
-	private static @Nullable String missingContext(InteractionContext ctx, String action) {
+	private static @Nullable String missingContext(InteractionContext ctx, String action, Map<String, Object> actionConfig) {
 		if (POSITIONAL_ACTIONS.contains(action)) {
 			return ctx.pos() == null ? "a block position" : null;
 		}
@@ -689,7 +748,196 @@ public class EventActionHandler {
 			if (ctx.pos() == null) return "a block position";
 			return ctx.player() == null ? "a player" : null;
 		}
+		if (LIVING_ACTIONS.contains(action)) {
+			String applyTo = applyTo(actionConfig);
+			if ("target".equals(applyTo)) return ctx.target() == null ? "a target entity" : null;
+			if (applyTo == null && SUBJECT_ACTIONS.contains(action)) {
+				return ctx.subject() == null ? "a player or a target entity" : null;
+			}
+		}
 		return ctx.player() == null ? "a player" : null;
+	}
+
+	// -- apply_to ----------------------------------------------------------------------------------
+
+	/** The action's {@code apply_to}: {@code player}, {@code target}, or null when it does not say. */
+	private static @Nullable String applyTo(Map<String, Object> actionConfig) {
+		return actionConfig.get("apply_to") instanceof String declared ? declared.toLowerCase(Locale.ROOT) : null;
+	}
+
+	/** Who an effect-style action lands on: the player, unless the action asks for the target. */
+	private static @Nullable LivingEntity recipient(InteractionContext ctx, Map<String, Object> actionConfig) {
+		return "target".equals(applyTo(actionConfig)) ? ctx.target() : ctx.player();
+	}
+
+	/**
+	 * Who a harm-style action lands on: the target where the trigger supplies one and the player
+	 * otherwise, unless the action names one of them outright.
+	 */
+	private static @Nullable LivingEntity subjectOf(InteractionContext ctx, Map<String, Object> actionConfig) {
+		String applyTo = applyTo(actionConfig);
+		if ("target".equals(applyTo)) return ctx.target();
+		if ("player".equals(applyTo)) return ctx.player();
+		return ctx.subject();
+	}
+
+	// -- delay -------------------------------------------------------------------------------------
+
+	/** One action waiting out its {@code delay}. */
+	private static final class Pending {
+		private int ticks;
+		private final InteractionContext ctx;
+		private final String action;
+		private final Map<String, Object> config;
+
+		private Pending(int ticks, InteractionContext ctx, String action, Map<String, Object> config) {
+			this.ticks = ticks;
+			this.ctx = ctx;
+			this.action = action;
+			this.config = config;
+		}
+	}
+
+	private static final List<Pending> PENDING = new java.util.ArrayList<>();
+
+	private static int delayOf(Map<String, Object> actionConfig) {
+		if (!(actionConfig.get("delay") instanceof Number declared)) return 0;
+		return Math.max(0, Math.min(MAX_DELAY, declared.intValue()));
+	}
+
+	private static void schedule(InteractionContext ctx, String action, Map<String, Object> actionConfig, int delay) {
+		if (ctx.serverLevel() == null) return;
+		if (PENDING.size() >= MAX_PENDING) {
+			LOGGER.warn("Too many delayed actions are waiting; \"{}\" was dropped.", action);
+			return;
+		}
+		PENDING.add(new Pending(delay, ctx, action, actionConfig));
+	}
+
+	/**
+	 * Counts the delayed actions down and runs the ones that are due. Called once per server tick.
+	 *
+	 * <p>The wait is not saved: a delayed action still pending when the server stops is lost.
+	 */
+	public static void tick(net.minecraft.server.MinecraftServer server) {
+		if (PENDING.isEmpty()) return;
+
+		List<Pending> due = new java.util.ArrayList<>();
+		for (java.util.Iterator<Pending> waiting = PENDING.iterator(); waiting.hasNext(); ) {
+			Pending pending = waiting.next();
+			if (--pending.ticks > 0) continue;
+			waiting.remove();
+			due.add(pending);
+		}
+
+		// Run after the walk, so an action that schedules another does not disturb the list mid-iteration.
+		for (Pending pending : due) {
+			try {
+				InteractionContext ctx = refreshed(pending.ctx, server);
+				if (ctx == null) continue;
+				boolean area = pending.config.get("area") instanceof Map<?, ?>;
+				// Whoever it was for may be gone by now; that is not worth a warning.
+				if (!area && missingContext(ctx, pending.action, pending.config) != null) continue;
+				perform(ctx, pending.action, pending.config);
+			} catch (Exception e) {
+				LOGGER.error("Failed to handle delayed action: {}", pending.action, e);
+			}
+		}
+	}
+
+	/** Forgets every delayed action. Called when the server stops, so nothing leaks into the next world. */
+	public static void clearPending() {
+		PENDING.clear();
+	}
+
+	/**
+	 * The context as it stands now: a player who died and respawned is found again, and a player or
+	 * target who is gone is dropped. Null when the level itself is no longer loaded.
+	 */
+	private static @Nullable InteractionContext refreshed(InteractionContext ctx, net.minecraft.server.MinecraftServer server) {
+		if (!(ctx.level() instanceof ServerLevel level) || server.getLevel(level.dimension()) != level) return null;
+
+		Player player = ctx.player();
+		if (player != null && player.isRemoved()) {
+			player = server.getPlayerList().getPlayer(player.getUUID());
+		}
+		LivingEntity target = ctx.target();
+		if (target != null && (target.isRemoved() || !target.isAlive())) target = null;
+
+		if (player == ctx.player() && target == ctx.target()) return ctx;
+		return ctx.withPlayer(player).withTarget(target);
+	}
+
+	// -- area --------------------------------------------------------------------------------------
+
+	/**
+	 * Runs an action once for every living thing in range, as though each were the one the action is about.
+	 *
+	 * <p>A player in range is treated as the player, so every player action reaches them. Anything else is
+	 * treated as the target, which only the actions that can act on a non-player understand — effects,
+	 * healing, damage and fire. A positional action runs at each one's feet instead.
+	 */
+	private static void performInArea(InteractionContext ctx, String action, Map<String, Object> actionConfig, Map<?, ?> area) {
+		ServerLevel level = ctx.serverLevel();
+		Vec3 center = ctx.position();
+		if (level == null || center == null) return;
+		if (USE_ON_ACTIONS.contains(action)) {
+			LOGGER.warn("Action \"{}\" cannot be run over an area.", action);
+			return;
+		}
+
+		double radius = Math.max(0.5D, Math.min(MAX_AREA_RADIUS, numberOr(area.get("radius"), 4.0D)));
+		int limit = (int) Math.max(1.0D, Math.min(MAX_AREA_ENTITIES, numberOr(area.get("limit"), 32.0D)));
+		String who = area.get("who") instanceof String declared ? declared.toLowerCase(Locale.ROOT) : "all";
+		boolean includeSelf = Boolean.TRUE.equals(area.get("include_self"));
+		boolean playersOnly = "players".equals(who);
+		boolean mobsOnly = "mobs".equals(who);
+
+		java.util.function.Predicate<LivingEntity> wanted = candidate -> true;
+		if (area.get("entities") instanceof List<?> listed) {
+			List<String> ids = new java.util.ArrayList<>();
+			for (Object entry : listed) ids.add(String.valueOf(entry));
+			wanted = io.github.vampirestudios.obsidian.minecraft.obsidian.EntityGoals.matcher(ids);
+		}
+		java.util.function.Predicate<LivingEntity> matches = wanted;
+		// "Self" is whoever the event belongs to. On a mob's own event that is the mob, and the player in
+		// the context is someone it is acting on — the very person a shockwave is meant to catch.
+		LivingEntity self = ctx.source() != null ? ctx.source() : ctx.player();
+
+		List<LivingEntity> found = level.getEntitiesOfClass(LivingEntity.class,
+				net.minecraft.world.phys.AABB.ofSize(center, radius * 2.0D, radius * 2.0D, radius * 2.0D),
+				candidate -> candidate.isAlive() && !candidate.isSpectator()
+						&& (includeSelf || candidate != self)
+						&& candidate.distanceToSqr(center) <= radius * radius
+						&& (!playersOnly || candidate instanceof Player)
+						&& (!mobsOnly || !(candidate instanceof Player))
+						&& matches.test(candidate));
+		found.sort(java.util.Comparator.comparingDouble(candidate -> candidate.distanceToSqr(center)));
+
+		// Each one gets the bare action: the chance, the price and the wait were settled once, up front.
+		Map<String, Object> single = new java.util.HashMap<>(actionConfig);
+		single.remove("area");
+		single.remove("delay");
+		single.remove("chance");
+		single.remove("conditions");
+		single.remove("apply_to");
+		Map<String, Object> onTarget = new java.util.HashMap<>(single);
+		onTarget.put("apply_to", "target");
+
+		int done = 0;
+		for (LivingEntity entity : found) {
+			if (done >= limit) break;
+			if (POSITIONAL_ACTIONS.contains(action)) {
+				execute(ctx.at(entity.blockPosition()), action, single);
+			} else if (entity instanceof Player player) {
+				execute(ctx.asPlayer(player), action, single);
+			} else if (LIVING_ACTIONS.contains(action)) {
+				execute(ctx.withTarget(entity), action, onTarget);
+			} else {
+				continue;
+			}
+			done++;
+		}
 	}
 
 	/**
@@ -715,6 +963,9 @@ public class EventActionHandler {
 			case "open_gui":
 				openGuiAction(player, actionConfig);
 				break;
+			case "open_screen":
+				openScreenAction(player, actionConfig);
+				break;
 			case "open_crate":
 				openCrateAction(ctx, actionConfig);
 				break;
@@ -722,7 +973,7 @@ public class EventActionHandler {
 				sendMessageAction(player, actionConfig);
 				break;
 			case "apply_effect":
-				applyEffectAction(player, actionConfig);
+				applyEffectAction(recipient(ctx, actionConfig), actionConfig);
 				break;
 			case "give_experience":
 				giveExperienceAction(player, actionConfig);
@@ -743,19 +994,19 @@ public class EventActionHandler {
 				setCooldownAction(ctx, actionConfig);
 				break;
 			case "heal":
-				healAction(player, actionConfig);
+				healAction(recipient(ctx, actionConfig), actionConfig);
 				break;
 			case "feed":
 				feedAction(player, actionConfig);
 				break;
 			case "remove_effect":
-				removeEffectAction(player, actionConfig);
+				removeEffectAction(recipient(ctx, actionConfig), actionConfig);
 				break;
 			case "clear_effects":
-				player.removeAllEffects();
+				recipient(ctx, actionConfig).removeAllEffects();
 				break;
 			case "extinguish":
-				extinguishAction(player, target);
+				extinguishAction(subjectOf(ctx, actionConfig));
 				break;
 			case "play_sound":
 				playSoundAction(player, actionConfig);
@@ -773,15 +1024,50 @@ public class EventActionHandler {
 				teleportAction(player, actionConfig);
 				break;
 			case "ignite":
-				ignite(player, target, actionConfig);
+				ignite(subjectOf(ctx, actionConfig), actionConfig);
 				break;
 			case "damage":
 				damageAction(ctx, actionConfig);
+				break;
+			case "set_flag":
+			case "clear_flag":
+			case "set_counter":
+			case "add_counter":
+				playerStateAction(player, action, actionConfig);
 				break;
 			default:
 				LOGGER.warn("Unknown action: {}", action);
 				break;
 		}
+	}
+
+	/**
+	 * The actions that write to a player's {@link PlayerState}: {@code set_flag}, {@code clear_flag},
+	 * {@code set_counter} and {@code add_counter}. This is what lets a pack remember that something
+	 * happened, which nothing else in an action list can do.
+	 */
+	private static void playerStateAction(Player player, String action, Map<String, Object> actionConfig) {
+		if (!(player instanceof ServerPlayer serverPlayer)) return;
+
+		String keyName = action.endsWith("_flag") ? "flag" : "counter";
+		if (!(actionConfig.get(keyName) instanceof String key) || key.isBlank()) {
+			LOGGER.warn("{} action is missing the required \"{}\" name.", action, keyName);
+			return;
+		}
+
+		switch (action) {
+			case "set_flag" -> PlayerState.set(serverPlayer, key, Boolean.FALSE.equals(actionConfig.get("value")) ? 0.0D : 1.0D);
+			case "clear_flag" -> PlayerState.set(serverPlayer, key, 0.0D);
+			case "set_counter" -> PlayerState.set(serverPlayer, key, numberOr(actionConfig.get("value"), 0.0D));
+			case "add_counter" -> PlayerState.add(serverPlayer, key, numberOr(actionConfig.get("amount"), 1.0D),
+					actionConfig.get("min") instanceof Number min ? min.doubleValue() : null,
+					actionConfig.get("max") instanceof Number max ? max.doubleValue() : null);
+			default -> LOGGER.warn("Unhandled player state action: {}", action);
+		}
+	}
+
+	private static double numberOr(@Nullable Object raw, double fallback) {
+		return raw instanceof Number number ? number.doubleValue() : fallback;
 	}
 
 	/** Handles the actions that need both a player and the block they clicked. */
@@ -806,7 +1092,7 @@ public class EventActionHandler {
 		}
 	}
 
-	private static void applyEffectAction(Player player, Map<String, Object> actionConfig) {
+	private static void applyEffectAction(LivingEntity player, Map<String, Object> actionConfig) {
 		String effect = (String) actionConfig.get("effect");
 		int duration = ((Number) actionConfig.get("duration")).intValue();
 		int amplifier = ((Number) actionConfig.get("amplifier")).intValue();
@@ -828,23 +1114,38 @@ public class EventActionHandler {
 	}
 
 	private static void giveItemAction(Player player, Map<String, Object> actionConfig) {
-		String itemId = (String) actionConfig.get("item");
-		if (itemId == null) {
-			LOGGER.warn("give_item action is missing the required \"item\" value.");
-			return;
-		}
-		net.minecraft.world.item.Item given = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(itemId));
-		if (given == null) {
-			LOGGER.warn("Unknown item \"{}\" in give_item action.", itemId);
-			return;
-		}
-		int count = ((Number) actionConfig.getOrDefault("count", DEFAULT_ITEM_COUNT)).intValue();
-		if (count <= 0) return;
+		ItemStack stack = stackOf(actionConfig, "give_item", player.level().registryAccess());
+		if (stack.isEmpty()) return;
 
-		ItemStack stack = new ItemStack(given, count);
 		if (!player.addItem(stack)) {
 			player.drop(stack, false, Prediction.PREDICTED);
 		}
+	}
+
+	/**
+	 * The item stack an action names, written on the action the way vanilla writes a stack: {@code id},
+	 * {@code count} and {@code components}. {@code item} is what packs wrote before {@code id}.
+	 *
+	 * <p>The count is applied after the stack is read rather than through vanilla's codec, which stops at 99,
+	 * so an action can still hand over more than that at once.
+	 */
+	private static ItemStack stackOf(Map<String, Object> actionConfig, String action, HolderLookup.Provider registries) {
+		Object id = actionConfig.getOrDefault("id", actionConfig.get("item"));
+		if (id == null) {
+			LOGGER.warn("{} action is missing the required \"id\" value.", action);
+			return ItemStack.EMPTY;
+		}
+		int count = ((Number) actionConfig.getOrDefault("count", DEFAULT_ITEM_COUNT)).intValue();
+		if (count <= 0) return ItemStack.EMPTY;
+
+		JsonObject written = new JsonObject();
+		written.add("id", BaseGson.GSON.toJsonTree(id));
+		Object components = actionConfig.get("components");
+		if (components != null) written.add("components", BaseGson.GSON.toJsonTree(components));
+
+		ItemStack stack = ItemStackSpec.of(written).stack(registries);
+		if (!stack.isEmpty()) stack.setCount(count);
+		return stack;
 	}
 
 	/** Shrinks the stack the player is holding, i.e. the item the event fired for. */
@@ -873,7 +1174,7 @@ public class EventActionHandler {
 		ctx.player().getCooldowns().addCooldown(ctx.heldStack(), seconds * 20);
 	}
 
-	private static void healAction(Player player, Map<String, Object> actionConfig) {
+	private static void healAction(LivingEntity player, Map<String, Object> actionConfig) {
 		float amount = ((Number) actionConfig.getOrDefault("amount", 1)).floatValue();
 		player.heal(amount);
 	}
@@ -884,7 +1185,7 @@ public class EventActionHandler {
 		player.getFoodData().eat(food, saturation);
 	}
 
-	private static void removeEffectAction(Player player, Map<String, Object> actionConfig) {
+	private static void removeEffectAction(LivingEntity player, Map<String, Object> actionConfig) {
 		String effect = (String) actionConfig.get("effect");
 		if (effect == null) {
 			LOGGER.warn("remove_effect action is missing the required \"effect\" value.");
@@ -899,18 +1200,28 @@ public class EventActionHandler {
 	 * {@code ignite} and {@code extinguish}.
 	 */
 	private static void damageAction(InteractionContext ctx, Map<String, Object> actionConfig) {
-		LivingEntity subject = ctx.subject();
+		LivingEntity subject = subjectOf(ctx, actionConfig);
 		ServerLevel level = ctx.serverLevel();
 		if (subject == null || level == null) return;
 
 		float amount = ((Number) actionConfig.getOrDefault("amount", 1)).floatValue();
 		if (amount <= 0) return;
-		subject.hurt(level.damageSources().generic(), amount);
+
+		// Credited to whoever caused it where that is someone else, so a kill counts as theirs and the
+		// victim knows who to turn on. Harm with nobody behind it stays anonymous.
+		net.minecraft.world.damagesource.DamageSource cause;
+		if (ctx.source() != null && ctx.source() != subject) {
+			cause = level.damageSources().mobAttack(ctx.source());
+		} else if (ctx.player() != null && ctx.player() != subject) {
+			cause = level.damageSources().playerAttack(ctx.player());
+		} else {
+			cause = level.damageSources().generic();
+		}
+		subject.hurt(cause, amount);
 	}
 
 	/** Extinguishes the target where the event supplies one, otherwise the player. */
-	private static void extinguishAction(Player player, LivingEntity target) {
-		LivingEntity subject = target != null ? target : player;
+	private static void extinguishAction(@Nullable LivingEntity subject) {
 		if (subject == null) return;
 		subject.clearFire();
 	}
@@ -1032,20 +1343,9 @@ public class EventActionHandler {
 
 	/** Drops an item in the world, as opposed to {@code give_item}, which needs a player to give it to. */
 	private static void dropItemAction(InteractionContext ctx, Map<String, Object> actionConfig) {
-		String id = (String) actionConfig.get("item");
-		if (id == null) {
-			LOGGER.warn("drop_item action is missing the required \"item\" value.");
-			return;
-		}
-		net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.getValue(Identifier.tryParse(id));
-		if (item == null) {
-			LOGGER.warn("Unknown item \"{}\" in drop_item action.", id);
-			return;
-		}
-
-		int count = ((Number) actionConfig.getOrDefault("count", DEFAULT_ITEM_COUNT)).intValue();
-		if (count <= 0) return;
-		Block.popResource(ctx.level(), offsetOf(ctx.pos(), actionConfig), new ItemStack(item, count));
+		ItemStack stack = stackOf(actionConfig, "drop_item", ctx.level().registryAccess());
+		if (stack.isEmpty()) return;
+		Block.popResource(ctx.level(), offsetOf(ctx.pos(), actionConfig), stack);
 	}
 
 	/** Particles at the block rather than at the player, the counterpart to {@code play_sound_at}. */
@@ -1123,7 +1423,27 @@ public class EventActionHandler {
 			LOGGER.warn("open_crate found no \"menu_config\" on the block at {}.", ctx.pos());
 			return;
 		}
-		CrateMenus.open(ctx.player(), block.menuConfig, ItemStack.EMPTY);
+		// The block names the menu's store when its storage does not — one store per player or for everyone,
+		// not one per block placed; a store tied to one block in the world is the container behaviour's job.
+		CrateMenus.open(ctx.player(), block.menuConfig, ItemStack.EMPTY, BuiltInRegistries.BLOCK.getKey(state.getBlock()));
+	}
+
+	/**
+	 * Opens a screen a pack defined in {@code gui}, by id. Its own {@code open_gui} sibling opens one of
+	 * vanilla's menu types instead, which is why this one is named for the screen rather than the menu.
+	 */
+	private static void openScreenAction(Player player, Map<String, Object> actionConfig) {
+		Object id = actionConfig.get("gui");
+		if (id == null) {
+			LOGGER.warn("open_screen action is missing the required \"gui\" id.");
+			return;
+		}
+		Identifier screen = Identifier.tryParse(String.valueOf(id));
+		if (screen == null) {
+			LOGGER.warn("open_screen action has \"{}\", which is not an id.", id);
+			return;
+		}
+		JsonGuis.open(player, screen);
 	}
 
 	private static void openGuiAction(Player player, Map<String, Object> actionConfig) {
@@ -1160,9 +1480,8 @@ public class EventActionHandler {
 		player.teleportTo(x, y, z);
 	}
 
-	private static void ignite(Player player, LivingEntity target, Map<String, Object> actionConfig) {
+	private static void ignite(@Nullable LivingEntity subject, Map<String, Object> actionConfig) {
 		// Events that carry a target (hurt_enemy, interact_entity) ignite it; the rest ignite the player.
-		LivingEntity subject = target != null ? target : player;
 		if (subject == null) return;
 
 		int duration = ((Number) actionConfig.getOrDefault("duration_in_seconds", 1)).intValue();
@@ -1201,13 +1520,15 @@ public class EventActionHandler {
 			return;
 		}
 
-		String newItemId = (String) actionConfig.get("converted_item");
-		if (newItemId == null) {
-			LOGGER.warn("Converted item ID is null in actionConfig.");
+		Object converted = actionConfig.get("converted_item");
+		if (converted == null) {
+			LOGGER.warn("convert_item action is missing the required \"converted_item\" value.");
 			return;
 		}
 
-		ItemStack newItem = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.tryParse(newItemId)));
+		// Read before anything is spent, so a stack that cannot be read leaves the held items alone.
+		ItemStack newItem = ItemStackSpec.of(BaseGson.GSON.toJsonTree(converted)).stack(level.registryAccess());
+		if (newItem.isEmpty()) return;
 
 		if (playEffects) {
 			if (level.isClientSide()) {
@@ -1232,11 +1553,16 @@ public class EventActionHandler {
 	}
 
 	private static void spawnParticles(Level level, BlockPos pos, ItemStack stack, Map<String, Object> actionConfig) {
-		ItemStack particleItem = Optional.ofNullable((String) actionConfig.get("particle_item"))
-				.map(id -> new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id))))
-				.orElse(stack);
+		Object declared = actionConfig.get("particle_item");
+		ItemStack particleItem = declared == null ? ItemStack.EMPTY
+				: ItemStackSpec.of(BaseGson.GSON.toJsonTree(declared)).stack(level.registryAccess());
+		if (particleItem.isEmpty()) particleItem = stack;
+		if (particleItem.isEmpty()) return;
+
 		int count = ((Number) actionConfig.getOrDefault("max_particle_count", DEFAULT_PARTICLE_COUNT)).intValue();
-		ParticleUtils.spawnParticlesOnBlockFaces(level, pos, new ItemParticleOption(ParticleTypes.ITEM, particleItem.getItem()), UniformInt.of(1, count));
+		// The whole stack rather than just its item, so a component such as a custom model shows in the particles.
+		ParticleUtils.spawnParticlesOnBlockFaces(level, pos,
+				new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(particleItem)), UniformInt.of(1, count));
 	}
 
 	private static void playSound(Level level, BlockPos pos, Map<String, Object> actionConfig) {

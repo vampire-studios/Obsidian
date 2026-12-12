@@ -15,7 +15,6 @@ are not scanned.
 
 ```json
 {
-  "block_type": "block",
   "information": {
     "name": "Cheese Block",
     "block_properties": "examplepack:soft",
@@ -437,11 +436,12 @@ block tag from the pack's `data` directory. The tag ships empty.
 | Field             | Default      | Meaning                                                                                        |
 |-------------------|--------------|------------------------------------------------------------------------------------------------|
 | `name`            | block's name | Title shown at the top of the screen. Accepts any [name](./Names.md) form.                       |
-| `size`            | `27`         | Slot count. Either `5`, for a hopper-shaped screen, or a multiple of 9 from 9 to 81.             |
+| `size`            | `27`         | Slot count. Either `5`, for a hopper-shaped screen, or a multiple of 9 from 9 to 81 — with a `gui`, any count from 1 to 81. |
 | `purge`           | `false`      | Throws the contents away once the last viewer closes the screen.                                 |
 | `drop_contents`   | `true`       | Scatters the contents on the floor when the block is broken.                                     |
 | `open_animation`  | —            | Reserved. Parsed, but nothing plays it yet.                                                      |
 | `close_animation` | —            | Reserved. Parsed, but nothing plays it yet.                                                      |
+| `gui`             | —            | Draws the screen in a [screen style](./ScreenStyle.md) instead of vanilla's chest or hopper screen. |
 
 A size that is neither `5` nor a full row of nine is rounded **up** to the next row, with a warning in the
 log, rather than costing the pack its block. Nine rows is the largest screen Obsidian registers; anything
@@ -454,6 +454,34 @@ is opt-in per block rather than a flag every block carries.
 
 Containers and [seats](#seats) coexist on one block: the seat is offered first, and a sneaking player
 falls through to the container, so a chest-bench keeps both interactions.
+
+### A container's own look
+
+Without a `gui` a container opens vanilla's chest or hopper screen, exactly as before. With one it opens
+Obsidian's, drawn from the same [screen style](./ScreenStyle.md) a processing station
+uses — presets, frames, colours, slot styles and textures all behave the same:
+
+```json
+"container": {
+  "size": 27,
+  "gui": {
+    "preset": "obsidian:dark",
+    "slot_styles": { "contents": { "fill": "#28343C" } }
+  }
+}
+```
+
+The style travels with the open-screen packet, so the screen looks right for a player who does not have
+the pack. Two notes specific to containers:
+
+* `slot_styles.contents` styles the container's own slots, and `slot_styles.inventory` the player's. The
+  station-only roles — `input`, `fuel`, `output` — are ignored here, as are `progress`, `fuel_gauge`,
+  `selection` and `book_button`.
+* The panel is as tall as the rows need — `114 + rows × 18`, or `133` for a hopper — and `gui.slots`,
+  if given, needs one position per container slot and is checked against that size.
+* [`gui.size`](./ScreenStyle.md#panel-size) asks for a different panel, and `gui.inventory` moves
+  the player's own slots to suit it — a display case can then place nine slots in a 3×3 with room to
+  spare. Both sides of the menu read the same style, so the slots stay where the screen draws them.
 
 `purge` is for loot crates and one-shot dispensers. Do not put it on anything a player stores things in —
 it empties on close, not on break.
@@ -468,20 +496,21 @@ Blocks can also expose a typed processing station or one or more display slots. 
 mutually exclusive with `behaviour.container`; a processing block opens its station menu, while a
 display block lets players place and remove filtered items that are rendered at the declared offsets.
 
+A station can also let the player choose which of its recipes to run — one material, several things to
+make of it at different costs — either as a machine given a job or as a stonecutter-style bench. See
+[Letting the player pick](./ProcessingStations.md#letting-the-player-pick).
+
 ```json
 {
-  "block_type": "block",
   "behaviour": {
     "processing": {
-      "type": "MIXER",
+      "type": "processor",
+      "input_slots": 2,
       "recipes": [
         {
           "id": "two_to_one",
-          "inputs": [
-            { "item": "examplepack:powder" },
-            { "item": "examplepack:binder" }
-          ],
-          "output": { "item": "examplepack:compound" },
+          "inputs": ["examplepack:powder", "examplepack:binder"],
+          "result": "examplepack:compound",
           "ticks": 120
         }
       ]
@@ -616,10 +645,10 @@ Declares that an item converts this block into another one on right-click.
   "additional_information": {
     "convertible": {
       "transformed_block": "examplepack:polished_block",
-      "conversion_item": { "tag": "minecraft:pickaxes" },
+      "conversion_item": "#minecraft:pickaxes",
       "sound": "minecraft:item.axe.scrape",
       "reversible": true,
-      "reversal_item": { "item": "minecraft:stick" }
+      "reversal_item": "minecraft:stick"
     }
   }
 }

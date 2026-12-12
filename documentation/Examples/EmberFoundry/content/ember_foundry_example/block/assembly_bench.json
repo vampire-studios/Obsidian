@@ -1,5 +1,4 @@
 {
-  "block_type": "block",
   "information": {
     "name": "Assembly Bench",
     "item_properties": {
@@ -14,29 +13,20 @@
   },
   "behaviour": {
     "processing": {
-      "type": "CUSTOM",
+      "type": "custom",
+      "speed": 2,
       "recipes": [
         {
           "id": "assemble_core",
           "inputs": [
-            {
-              "item": "ember_foundry_example:alloy_plate",
-              "count": 2
-            },
-            {
-              "item": "ember_foundry_example:conductor_coil"
-            }
+            { "id": "ember_foundry_example:alloy_plate", "count": 2 },
+            "ember_foundry_example:conductor_coil"
           ],
-          "output": {
-            "item": "ember_foundry_example:machine_core",
-            "count": 1
-          },
+          "result": "ember_foundry_example:machine_core",
           "ticks": 400,
           "experience": 1
         }
       ],
-      "input_slots": 2,
-      "speed": 2,
       "keep_progress": true,
       "gui": {
         "title": "Assembly Bench",

@@ -63,6 +63,7 @@ public class AdditionalBlockInformation {
 		public ConversionItem reversalItem;
 
 		public static class ConversionItem {
+			@com.google.gson.annotations.SerializedName(value = "id", alternate = "item")
 			public Identifier item;
 			public Identifier tag;
 		}

@@ -6,11 +6,13 @@ import io.github.vampirestudios.obsidian.api.obsidian.IAddonPack;
 import io.github.vampirestudios.obsidian.api.obsidian.ItemDisplayInformation;
 import io.github.vampirestudios.obsidian.api.obsidian.RegistryHelperItemExpanded;
 import io.github.vampirestudios.obsidian.api.obsidian.item.ItemInformation;
+import io.github.vampirestudios.obsidian.minecraft.BundleContents;
 import io.github.vampirestudios.obsidian.minecraft.CustomMenuItem;
 import io.github.vampirestudios.obsidian.minecraft.obsidian.BlockItemImpl;
 import io.github.vampirestudios.obsidian.minecraft.obsidian.BundleItem;
 import io.github.vampirestudios.obsidian.minecraft.obsidian.ItemImpl;
 import io.github.vampirestudios.obsidian.registry.ContentRegistries;
+import io.github.vampirestudios.obsidian.registry.OItemComponents;
 import io.github.vampirestudios.obsidian.utils.AddonFormats;
 import io.github.vampirestudios.obsidian.utils.BasicAddonInfo;
 import io.github.vampirestudios.obsidian.utils.Utils;
@@ -58,9 +60,8 @@ public class Items implements AddonModule {
 			RegistryHelperItemExpanded expanded = new RegistryHelperItemExpanded(id.modId());
 			ResourceKey<CreativeModeTab> creativeTab = ItemModuleHelper.getCreativeTab(item);
 
-			registerEvents(item);
-
-			registerItem(expanded, item, identifier, settings, creativeTab);
+			Item registeredItem = registerItem(expanded, item, identifier, settings, creativeTab);
+			registerEvents(item, registeredItem);
 
 			register(ContentRegistries.ITEMS, "item", identifier, item);
 		} catch (Exception e) {
@@ -84,30 +85,35 @@ public class Items implements AddonModule {
 		var settings = item.information.getItemSettings();
 		if (settings != null) settings.applyTo(props, item.damageable);
 
+		if (item.type == io.github.vampirestudios.obsidian.api.obsidian.item.Item.ItemType.BUNDLE
+				&& (item.components == null || item.components.get(OItemComponents.BUNDLE_CONTENTS) == null)) {
+			props.component(OItemComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
+		}
+
 		if (item.components != null) ItemModuleHelper.applyAllComponents(props, item.components);
 		ItemModuleHelper.applyPalette(props, item);
 
 		return props;
 	}
 
-	private void registerEvents(io.github.vampirestudios.obsidian.api.obsidian.item.Item item) {
+	private void registerEvents(io.github.vampirestudios.obsidian.api.obsidian.item.Item item, Item registeredItem) {
 		if (item.type == io.github.vampirestudios.obsidian.api.obsidian.item.Item.ItemType.SHEARS && item.drops != null && !item.drops.isEmpty()) {
 			UseEntityCallback.EVENT.register((player, level, hand, entity, _) -> {
-				Map<EntityType<?>, Item> shearDrops = item.drops.entrySet().stream()
-						.map(entry -> {
-							EntityType<?> entityType = BuiltInRegistries.ENTITY_TYPE.getValue(entry.getKey());
-							Item shearDropItem = BuiltInRegistries.ITEM.getValue(entry.getValue());
-							return new AbstractMap.SimpleEntry<>(entityType, shearDropItem);
-						})
-						.collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
-				if (shearDrops.containsKey(entity.getType())) {
-					// Create an ItemStack for the item to be dropped
-					ItemStack dropStack = new ItemStack(shearDrops.get(entity.getType()), 1);
-					entity.spawnAtLocation((ServerLevel) level, dropStack);
-					player.getItemInHand(hand).hurtAndBreak(1, player, hand.asEquipmentSlot());
+				ItemStack held = player.getItemInHand(hand);
+				if (!held.is(registeredItem)) return InteractionResult.PASS;
+
+				Identifier entityId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+				Identifier dropId = item.drops.get(entityId);
+				if (dropId == null || !BuiltInRegistries.ITEM.containsKey(dropId)) {
+					return InteractionResult.PASS;
+				}
+				if (level.isClientSide()) {
 					return InteractionResult.SUCCESS;
 				}
-				return InteractionResult.PASS;
+				ItemStack dropStack = new ItemStack(BuiltInRegistries.ITEM.getValue(dropId), 1);
+				entity.spawnAtLocation((ServerLevel) level, dropStack);
+				held.hurtAndBreak(1, player, hand.asEquipmentSlot());
+				return InteractionResult.SUCCESS;
 			});
 		}
 	}
@@ -159,10 +165,11 @@ public class Items implements AddonModule {
 		if (template.drops != null) template.drops.forEach(item.drops::putIfAbsent);
 		if (template.events != null) template.events.forEach(item.events::putIfAbsent);
 
-		// Information: merge sub-fields so the item keeps its own name
-		if (item.information == null) {
-			item.information = template.information;
-		} else {
+		// Information: merge sub-fields so the item keeps its own name and never mutates the template
+		if (item.information == null && template.information != null) {
+			item.information = new ItemInformation();
+		}
+		if (item.information != null) {
 			mergeInformation(item.information, template.information);
 		}
 

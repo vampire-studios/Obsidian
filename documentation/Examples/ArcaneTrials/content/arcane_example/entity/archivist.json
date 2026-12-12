@@ -1,0 +1,39 @@
+{
+  "description": {
+    "name": "Archivist",
+    "spawnable": true,
+    "summonable": true,
+    "vanilla_entity_type": "minecraft:villager",
+    "spawn_egg": {
+      "base_color": "#2B2350",
+      "overlay_color": "#C9B5FF"
+    }
+  },
+  "entity_components": {
+    "entity_category": "creature"
+  },
+  "components": {
+    "minecraft:collision_box": { "width": 0.6, "height": 1.95 },
+    "minecraft:health": { "value": 40, "max": 40 },
+    "minecraft:movement": { "value": 0.2 },
+    "minecraft:behavior.float": {},
+    "minecraft:behavior.look_at_player": { "priority": 2, "look_distance": 8, "probability": 0.5 },
+    "minecraft:behavior.random_look_around": { "priority": 5 },
+    "minecraft:behavior.avoid_mob_type": {
+      "priority": 1,
+      "targets": ["arcane_example:ash_warden", "arcane_example:cinder_imp"],
+      "max_dist": 10
+    }
+  },
+  "interactions": [
+    {
+      "id": "talk",
+      "sound": "minecraft:entity.villager.trade",
+      "actions": [
+        { "type": "run", "run": [
+          { "action": "open_screen", "gui": "arcane_example:archivist" }
+        ] }
+      ]
+    }
+  ]
+}

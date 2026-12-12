@@ -5,6 +5,7 @@ import io.github.vampirestudios.obsidian.api.EventActionHandler;
 import io.github.vampirestudios.obsidian.api.InteractionContext;
 import io.github.vampirestudios.obsidian.api.obsidian.world.WorldEvent;
 import io.github.vampirestudios.obsidian.api.obsidian.world.EventObjective;
+import io.github.vampirestudios.obsidian.network.ObjectiveTrackerPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.BlockPos;
@@ -23,6 +24,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +47,7 @@ public class WorldEventInstance {
 	private int ticksTotal;
 	private int killsInStage;
 	private final Map<String, Integer> objectiveProgress = new HashMap<>();
+	private final Set<String> notifiedObjectives = new HashSet<>();
 	private final Map<String, List<BlockPos>> activated = new HashMap<>();
 	private boolean finished;
 
@@ -70,7 +73,7 @@ public class WorldEventInstance {
 	 */
 	private final Set<UUID> participants = new LinkedHashSet<>();
 
-	/** Kills of this event's own mobs, per participant. Everything else is participation, not contribution. */
+	/** Shared reward score from kills, accepted deliveries and distinct ritual activations. */
 	private final Map<UUID, Integer> contribution = new HashMap<>();
 
 	/** Mobs the wave marked {@code guard}: protected rather than fought, and not part of clearing it. */
@@ -175,6 +178,7 @@ public class WorldEventInstance {
 	public void restoreObjectives(Map<String, Integer> progress, Map<String, List<BlockPos>> positions) {
 		for (EventObjective objective : objectives()) {
 			objectiveProgress.put(objective.id, Math.clamp(progress.getOrDefault(objective.id, 0), 0, objective.target()));
+			if (!incomplete(objective)) notifiedObjectives.add(objective.id);
 			if (objective.type == EventObjective.Type.ACTIVATE_PATTERN) {
 				activated.put(objective.id, new ArrayList<>(positions.getOrDefault(objective.id, List.of())
 						.stream().distinct().limit(objective.count).toList()));
@@ -185,6 +189,42 @@ public class WorldEventInstance {
 	private List<EventObjective> objectives() {
 		WorldEvent.Stage stage = currentStage();
 		return stage == null || stage.advanceWhen == null ? List.of() : stage.advanceWhen.objectives;
+	}
+
+	public boolean hasObjectives() { return !objectives().isEmpty(); }
+
+	private Component objectiveLabel(EventObjective objective) {
+		if (objective.name != null) return objective.name.getName();
+		return switch (objective.type) {
+			case DELIVERY -> Component.translatable("gui.obsidian.objective.delivery", objective.item == null
+					? Component.literal("#" + objective.tag) : new ItemStack(BuiltInRegistries.ITEM.getValue(objective.item)).getHoverName());
+			case HOLD_AREA -> Component.translatable("gui.obsidian.objective.hold", objective.minPlayers);
+			case ACTIVATE_PATTERN -> Component.translatable("gui.obsidian.objective.pattern", objective.pattern.toString());
+			case PROCESSING -> Component.translatable("gui.obsidian.objective.processing", objective.recipe);
+		};
+	}
+
+	public ObjectiveTrackerPayload trackerSnapshot() {
+		var rows = objectives().stream().map(objective -> new ObjectiveTrackerPayload.Row(
+				objective.id, objectiveLabel(objective), Math.min(objective.target(), objectiveProgress.getOrDefault(objective.id, 0)),
+				objective.target(), objective.type == EventObjective.Type.HOLD_AREA,
+				objective.marker ? java.util.Optional.of(objective.at(origin)) : java.util.Optional.empty())
+		).toList();
+		return new ObjectiveTrackerPayload(
+				// Built from what the run saves, so the same run keeps the same key across a restart. Only one copy of an
+				// event runs per dimension at a time, and the dimension travels alongside. Hashed into a UUID because
+				// the packet caps the key at 128 characters and an event's id has no such cap.
+				UUID.nameUUIDFromBytes((definition.id + "@" + origin.asLong()).getBytes(java.nio.charset.StandardCharsets.UTF_8))
+						+ "/" + stageIndex + "/" + runsOfStage,
+				level.dimension().identifier(), title(currentStage()), rows);
+	}
+
+	private void notifyCompletedObjectives() {
+		for (EventObjective objective : objectives()) {
+			if (incomplete(objective) || !notifiedObjectives.add(objective.id)) continue;
+			Component message = Component.translatable("message.obsidian.objective.complete", objectiveLabel(objective));
+			for (ServerPlayer player : bar.getPlayers()) player.sendOverlayMessage(message);
+		}
 	}
 
 	private boolean near(EventObjective objective, BlockPos position) {
@@ -205,8 +245,9 @@ public class WorldEventInstance {
 			held.shrink(amount);
 			objectiveProgress.merge(objective.id, amount, Integer::sum);
 			participants.add(player.getUUID());
-			player.displayClientMessage(Component.translatable("message.obsidian.objective.delivery",
-					objectiveProgress.get(objective.id), objective.count), true);
+			credit(player, (long) amount * objective.contributionPoints());
+			player.sendOverlayMessage(Component.translatable("message.obsidian.objective.delivery",
+					objectiveProgress.get(objective.id), objective.count));
 			return true;
 		}
 		return false;
@@ -214,7 +255,7 @@ public class WorldEventInstance {
 
 	/** Reusing one altar never satisfies an objective asking for several structures. */
 	public boolean onPattern(BlockPos position, Identifier pattern, Player player) {
-		if (finished || player.level() != level) return false;
+		if (finished || player.level() != level || player.isSpectator() || !player.isAlive()) return false;
 		boolean changed = false;
 		for (EventObjective objective : objectives()) {
 			if (objective.type != EventObjective.Type.ACTIVATE_PATTERN || !pattern.equals(objective.pattern)
@@ -224,8 +265,9 @@ public class WorldEventInstance {
 			seen.add(position.immutable());
 			objectiveProgress.put(objective.id, seen.size());
 			participants.add(player.getUUID());
-			player.displayClientMessage(Component.translatable("message.obsidian.objective.activation",
-					seen.size(), objective.count), true);
+			credit(player, objective.contributionPoints());
+			player.sendOverlayMessage(Component.translatable("message.obsidian.objective.activation",
+					seen.size(), objective.count));
 			changed = true;
 		}
 		return changed;
@@ -332,6 +374,7 @@ public class WorldEventInstance {
 		WorldEvent.Stage stage = currentStage();
 		releasePending(stage);
 		tickObjectives();
+		notifyCompletedObjectives();
 
 		if (definition.timeLimit > 0 && ticksTotal >= definition.timeLimit) {
 			fail();
@@ -415,15 +458,16 @@ public class WorldEventInstance {
 		if (best != null) runFor(best, rewards.top);
 	}
 
-	/** The participant with the most kills, or null when nobody landed one. */
+	/** Highest positive score; ties go to the first participant, consistently across saved runs. */
 	private @Nullable ServerPlayer topContributor() {
 		UUID best = null;
 		int most = 0;
 
-		for (Map.Entry<UUID, Integer> entry : contribution.entrySet()) {
-			if (entry.getValue() <= most) continue;
-			most = entry.getValue();
-			best = entry.getKey();
+		for (UUID participant : participants) {
+			int score = contribution.getOrDefault(participant, 0);
+			if (score <= most) continue;
+			most = score;
+			best = participant;
 		}
 		return best == null ? null : level.getServer().getPlayerList().getPlayer(best);
 	}
@@ -457,7 +501,14 @@ public class WorldEventInstance {
 		if (!waveMobs.contains(dead)) return;
 		if (!participants.contains(player.getUUID())) return;
 
-		contribution.merge(player.getUUID(), 1, Integer::sum);
+		credit(player, definition.rewards == null ? 1 : definition.rewards.killPoints);
+	}
+
+	/** Long arithmetic and saturation keep large or repeating events from wrapping into negative scores. */
+	private void credit(Player player, long points) {
+		if (points <= 0) return;
+		contribution.compute(player.getUUID(), (id, previous) ->
+				(int) Math.min(Integer.MAX_VALUE, Math.max(0, previous == null ? 0 : previous) + points));
 	}
 
 	/**
@@ -495,6 +546,7 @@ public class WorldEventInstance {
 		ticksInStage = 0;
 		killsInStage = 0;
 		objectiveProgress.clear();
+		notifiedObjectives.clear();
 		activated.clear();
 
 		if (stageIndex >= definition.stages.size()) {

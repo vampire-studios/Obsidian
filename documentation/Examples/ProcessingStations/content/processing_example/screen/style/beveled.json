@@ -1,0 +1,4 @@
+{
+  "parent": "processing_example:workshop",
+  "frames": { "panel": "BEVELED", "slot": "BEVELED", "button": "BEVELED" }
+}

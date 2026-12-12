@@ -1,9 +1,9 @@
 package io.github.vampirestudios.obsidian.api.obsidian.command;
 
-import com.mojang.brigadier.arguments.*;
+import com.mojang.brigadier.arguments.ArgumentType;
 import io.github.vampirestudios.obsidian.minecraft.ModIdArgument;
+import io.github.vampirestudios.obsidian.utils.CommandPermissions;
 import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.*;
 import net.minecraft.commands.arguments.blocks.BlockPredicateArgument;
 import net.minecraft.commands.arguments.blocks.BlockStateArgument;
@@ -29,14 +29,7 @@ public class Command {
 		public Integer op_level;
 
 		public PermissionCheck getPermissionFromInt() {
-			return switch (op_level) {
-				case 0 -> Commands.LEVEL_ALL;
-				case 1 -> Commands.LEVEL_MODERATORS;
-				case 2 -> Commands.LEVEL_GAMEMASTERS;
-				case 3 -> Commands.LEVEL_ADMINS;
-				case 4 -> Commands.LEVEL_OWNERS;
-				default -> throw new IllegalStateException("Unexpected value: " + op_level);
-			};
+			return CommandPermissions.forLevel(op_level);
 		}
 
 		public PermissionSet getPermissionSetFromInt() {
@@ -66,19 +59,19 @@ public class Command {
 		public ArgumentType<?> getArgumentType(CommandBuildContext commandBuildContext) {
 			Map<String, ArgumentType<?>> argumentTypeMap = new HashMap<>();
 			//Text stuff
-			argumentTypeMap.put("brigadier:string", StringArgumentType.string());
-			argumentTypeMap.put("brigadier:word", StringArgumentType.word());
-			argumentTypeMap.put("brigadier:greedy", StringArgumentType.greedyString());
-			argumentTypeMap.put("component", ComponentArgument.textComponent(commandBuildContext));
+			argumentTypeMap.put("brigadier:string", StringArgument.string());
+			argumentTypeMap.put("brigadier:word", StringArgument.word());
+			argumentTypeMap.put("brigadier:greedy", StringArgument.greedyString());
+			argumentTypeMap.put("component", ComponentArgument.textComponent());
 			argumentTypeMap.put("message", MessageArgument.message());
 
-			argumentTypeMap.put("brigadier:bool", BoolArgumentType.bool());
+			argumentTypeMap.put("brigadier:bool", BooleanArgument.bool());
 
 			argumentTypeMap.put("angel", AngleArgument.angle());
 
 			//Block Stuff
-			argumentTypeMap.put("block_predicate", BlockPredicateArgument.blockPredicate(commandBuildContext));
-			argumentTypeMap.put("block_state", BlockStateArgument.block(commandBuildContext));
+			argumentTypeMap.put("block_predicate", BlockPredicateArgument.blockPredicate());
+			argumentTypeMap.put("block_state", BlockStateArgument.block());
 
 			//Structure Stuff
 			argumentTypeMap.put("template_mirror", TemplateMirrorArgument.templateMirror());
@@ -98,9 +91,9 @@ public class Command {
 			argumentTypeMap.put("game_mode", GameModeArgument.gameMode());
 
 			//Item Stuff
-			argumentTypeMap.put("item_predicate", ItemPredicateArgument.itemPredicate(commandBuildContext));
+			argumentTypeMap.put("item_predicate", ItemPredicateArgument.itemPredicate());
 			argumentTypeMap.put("item_slot", SlotArgument.slot());
-			argumentTypeMap.put("item", ItemArgument.item(commandBuildContext));
+			argumentTypeMap.put("item", ItemArgument.item());
 
 			//NBT Stuff
 			argumentTypeMap.put("nbt_compound_tag", CompoundTagArgument.compoundTag());
@@ -112,56 +105,56 @@ public class Command {
 			argumentTypeMap.put("int_range", RangeArgument.intRange());
 
 			//Math
-			argumentTypeMap.put("brigadier:double", DoubleArgumentType.doubleArg());
-			argumentTypeMap.put("brigadier:double_min", DoubleArgumentType.doubleArg(min));
-			argumentTypeMap.put("brigadier:double_min_max", DoubleArgumentType.doubleArg(min, max));
-			argumentTypeMap.put("brigadier:float", FloatArgumentType.floatArg());
-			argumentTypeMap.put("brigadier:float_min", FloatArgumentType.floatArg((float) min));
-			argumentTypeMap.put("brigadier:float_min_max", FloatArgumentType.floatArg((float) min, (float) max));
-			argumentTypeMap.put("brigadier:integer", IntegerArgumentType.integer());
-			argumentTypeMap.put("brigadier:integer_min", IntegerArgumentType.integer((int) min));
-			argumentTypeMap.put("brigadier:integer_min_max", IntegerArgumentType.integer((int) min, (int) max));
-			argumentTypeMap.put("brigadier:long", LongArgumentType.longArg());
-			argumentTypeMap.put("brigadier:long_min", LongArgumentType.longArg((long) min));
-			argumentTypeMap.put("brigadier:long_min_max", LongArgumentType.longArg((long) min, (long) max));
+			argumentTypeMap.put("brigadier:double", DoubleArgument.doubleArg());
+			argumentTypeMap.put("brigadier:double_min", DoubleArgument.doubleArg(min));
+			argumentTypeMap.put("brigadier:double_min_max", DoubleArgument.doubleArg(min, max));
+			argumentTypeMap.put("brigadier:float", FloatArgument.floatArg());
+			argumentTypeMap.put("brigadier:float_min", FloatArgument.floatArg((float) min));
+			argumentTypeMap.put("brigadier:float_min_max", FloatArgument.floatArg((float) min, (float) max));
+			argumentTypeMap.put("brigadier:integer", IntegerArgument.integer());
+			argumentTypeMap.put("brigadier:integer_min", IntegerArgument.integer((int) min));
+			argumentTypeMap.put("brigadier:integer_min_max", IntegerArgument.integer((int) min, (int) max));
+			argumentTypeMap.put("brigadier:long", LongArgument.longArg());
+			argumentTypeMap.put("brigadier:long_min", LongArgument.longArg((long) min));
+			argumentTypeMap.put("brigadier:long_min_max", LongArgument.longArg((long) min, (long) max));
 			argumentTypeMap.put("operation", OperationArgument.operation());
 
 			//Registry Stuff
-			argumentTypeMap.put("resource_block", ResourceArgument.resource(commandBuildContext, Registries.BLOCK));
-			argumentTypeMap.put("resource_item", ResourceArgument.resource(commandBuildContext, Registries.ITEM));
-			argumentTypeMap.put("resource_entity", ResourceArgument.resource(commandBuildContext, Registries.ENTITY_TYPE));
-			argumentTypeMap.put("resource_effect", ResourceArgument.resource(commandBuildContext, Registries.MOB_EFFECT));
-			argumentTypeMap.put("resource_enchantment", ResourceArgument.resource(commandBuildContext, Registries.ENCHANTMENT));
-			argumentTypeMap.put("resource_biome", ResourceArgument.resource(commandBuildContext, Registries.BIOME));
-			argumentTypeMap.put("resource_feature", ResourceArgument.resource(commandBuildContext, Registries.FEATURE));
-			argumentTypeMap.put("resource_structure", ResourceArgument.resource(commandBuildContext, Registries.STRUCTURE));
+			argumentTypeMap.put("resource_block", ResourceArgument.resource(Registries.BLOCK));
+			argumentTypeMap.put("resource_item", ResourceArgument.resource(Registries.ITEM));
+			argumentTypeMap.put("resource_entity", ResourceArgument.resource(Registries.ENTITY_TYPE));
+			argumentTypeMap.put("resource_effect", ResourceArgument.resource(Registries.MOB_EFFECT));
+			argumentTypeMap.put("resource_enchantment", ResourceArgument.resource(Registries.ENCHANTMENT));
+			argumentTypeMap.put("resource_biome", ResourceArgument.resource(Registries.BIOME));
+			argumentTypeMap.put("resource_feature", ResourceArgument.resource(Registries.FEATURE));
+			argumentTypeMap.put("resource_structure", ResourceArgument.resource(Registries.STRUCTURE));
 
-			argumentTypeMap.put("resource_or_tag_block", ResourceOrTagArgument.resourceOrTag(commandBuildContext, Registries.BLOCK));
-			argumentTypeMap.put("resource_or_tag_item", ResourceOrTagArgument.resourceOrTag(commandBuildContext, Registries.ITEM));
-			argumentTypeMap.put("resource_or_tag_entity", ResourceOrTagArgument.resourceOrTag(commandBuildContext, Registries.ENTITY_TYPE));
-			argumentTypeMap.put("resource_or_tag_effect", ResourceOrTagArgument.resourceOrTag(commandBuildContext, Registries.MOB_EFFECT));
-			argumentTypeMap.put("resource_or_tag_enchantment", ResourceOrTagArgument.resourceOrTag(commandBuildContext, Registries.ENCHANTMENT));
-			argumentTypeMap.put("resource_or_tag_biome", ResourceOrTagArgument.resourceOrTag(commandBuildContext, Registries.BIOME));
-			argumentTypeMap.put("resource_or_tag_feature", ResourceOrTagArgument.resourceOrTag(commandBuildContext, Registries.FEATURE));
-			argumentTypeMap.put("resource_or_tag_structure", ResourceOrTagArgument.resourceOrTag(commandBuildContext, Registries.STRUCTURE));
+			argumentTypeMap.put("resource_or_tag_block", ResourceOrTagArgument.resourceOrTag(Registries.BLOCK));
+			argumentTypeMap.put("resource_or_tag_item", ResourceOrTagArgument.resourceOrTag(Registries.ITEM));
+			argumentTypeMap.put("resource_or_tag_entity", ResourceOrTagArgument.resourceOrTag(Registries.ENTITY_TYPE));
+			argumentTypeMap.put("resource_or_tag_effect", ResourceOrTagArgument.resourceOrTag(Registries.MOB_EFFECT));
+			argumentTypeMap.put("resource_or_tag_enchantment", ResourceOrTagArgument.resourceOrTag(Registries.ENCHANTMENT));
+			argumentTypeMap.put("resource_or_tag_biome", ResourceOrTagArgument.resourceOrTag(Registries.BIOME));
+			argumentTypeMap.put("resource_or_tag_feature", ResourceOrTagArgument.resourceOrTag(Registries.FEATURE));
+			argumentTypeMap.put("resource_or_tag_structure", ResourceOrTagArgument.resourceOrTag(Registries.STRUCTURE));
 
-			argumentTypeMap.put("resource_key_block", ResourceKeyArgument.key(Registries.BLOCK));
-			argumentTypeMap.put("resource_key_item", ResourceKeyArgument.key(Registries.ITEM));
-			argumentTypeMap.put("resource_key_entity", ResourceKeyArgument.key(Registries.ENTITY_TYPE));
-			argumentTypeMap.put("resource_key_effect", ResourceKeyArgument.key(Registries.MOB_EFFECT));
-			argumentTypeMap.put("resource_key_enchantment", ResourceKeyArgument.key(Registries.ENCHANTMENT));
-			argumentTypeMap.put("resource_key_biome", ResourceKeyArgument.key(Registries.BIOME));
-			argumentTypeMap.put("resource_key_feature", ResourceKeyArgument.key(Registries.FEATURE));
-			argumentTypeMap.put("resource_key_structure", ResourceKeyArgument.key(Registries.STRUCTURE));
+			argumentTypeMap.put("resource_key_block", ResourceArgument.resource(Registries.BLOCK));
+			argumentTypeMap.put("resource_key_item", ResourceArgument.resource(Registries.ITEM));
+			argumentTypeMap.put("resource_key_entity", ResourceArgument.resource(Registries.ENTITY_TYPE));
+			argumentTypeMap.put("resource_key_effect", ResourceArgument.resource(Registries.MOB_EFFECT));
+			argumentTypeMap.put("resource_key_enchantment", ResourceArgument.resource(Registries.ENCHANTMENT));
+			argumentTypeMap.put("resource_key_biome", ResourceArgument.resource(Registries.BIOME));
+			argumentTypeMap.put("resource_key_feature", ResourceArgument.resource(Registries.FEATURE));
+			argumentTypeMap.put("resource_key_structure", ResourceArgument.resource(Registries.STRUCTURE));
 
-			argumentTypeMap.put("resource_or_tag_key_block", ResourceOrTagKeyArgument.resourceOrTagKey(Registries.BLOCK));
-			argumentTypeMap.put("resource_or_tag_key_item", ResourceOrTagKeyArgument.resourceOrTagKey(Registries.ITEM));
-			argumentTypeMap.put("resource_or_tag_key_entity", ResourceOrTagKeyArgument.resourceOrTagKey(Registries.ENTITY_TYPE));
-			argumentTypeMap.put("resource_or_tag_key_effect", ResourceOrTagKeyArgument.resourceOrTagKey(Registries.MOB_EFFECT));
-			argumentTypeMap.put("resource_or_tag_key_enchantment", ResourceOrTagKeyArgument.resourceOrTagKey(Registries.ENCHANTMENT));
-			argumentTypeMap.put("resource_or_tag_key_biome", ResourceOrTagKeyArgument.resourceOrTagKey(Registries.BIOME));
-			argumentTypeMap.put("resource_or_tag_key_feature", ResourceOrTagKeyArgument.resourceOrTagKey(Registries.FEATURE));
-			argumentTypeMap.put("resource_or_tag_key_structure", ResourceOrTagKeyArgument.resourceOrTagKey(Registries.STRUCTURE));
+			argumentTypeMap.put("resource_or_tag_key_block", ResourceOrTagArgument.resourceOrTag(Registries.BLOCK));
+			argumentTypeMap.put("resource_or_tag_key_item", ResourceOrTagArgument.resourceOrTag(Registries.ITEM));
+			argumentTypeMap.put("resource_or_tag_key_entity", ResourceOrTagArgument.resourceOrTag(Registries.ENTITY_TYPE));
+			argumentTypeMap.put("resource_or_tag_key_effect", ResourceOrTagArgument.resourceOrTag(Registries.MOB_EFFECT));
+			argumentTypeMap.put("resource_or_tag_key_enchantment", ResourceOrTagArgument.resourceOrTag(Registries.ENCHANTMENT));
+			argumentTypeMap.put("resource_or_tag_key_biome", ResourceOrTagArgument.resourceOrTag(Registries.BIOME));
+			argumentTypeMap.put("resource_or_tag_key_feature", ResourceOrTagArgument.resourceOrTag(Registries.FEATURE));
+			argumentTypeMap.put("resource_or_tag_key_structure", ResourceOrTagArgument.resourceOrTag(Registries.STRUCTURE));
 
 			argumentTypeMap.put("resource_location", IdentifierArgument.id());
 
@@ -185,14 +178,14 @@ public class Command {
 			//World stuff
 			argumentTypeMap.put("heightmap", HeightmapTypeArgument.heightmap());
 			argumentTypeMap.put("dimension", DimensionArgument.dimension());
-			argumentTypeMap.put("time", TimeArgument.time());
+			argumentTypeMap.put("time", TimeArgument.unboundedTime());
 
 			//Game Tests
 //            argumentTypeMap.put("test_class", TestClassNameArgument.testClassName());
 //            argumentTypeMap.put("test_argument", TestFunctionArgument.testFunctionArgument());
 
 			//Misc
-			argumentTypeMap.put("particle_effect", ParticleArgument.particle(commandBuildContext));
+			argumentTypeMap.put("particle_effect", ParticleArgument.particle());
 			argumentTypeMap.put("team_color", TeamColorArgument.teamColor());
 			argumentTypeMap.put("hex_color", HexColorArgument.hexColor());
 			argumentTypeMap.put("function", FunctionArgument.functions());

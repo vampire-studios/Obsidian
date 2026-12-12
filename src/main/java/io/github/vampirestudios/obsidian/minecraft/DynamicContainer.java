@@ -42,7 +42,7 @@ public class DynamicContainer extends AbstractContainerMenu {
 					addSlot(new FilteredSlot(inventory, slots.size(), slot.x, slot.y, filter));
 					break;
 				case "standard":
-					addSlot(new Slot(inventory, slots.size(), slot.x, slot.y));
+					addSlot(new Slot(inventory, slots.size(), slot.x, slot.y, Slot.Section.CONTAINER));
 					break;
 			}
 		}

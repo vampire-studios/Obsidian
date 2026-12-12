@@ -105,7 +105,9 @@ public class DyeableBlock extends BaseEntityBlock implements ISeatProvider {
 
 	@Override
 	public void tick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
-		if (block.functions.scheduled_tick.predicate.matches()) {
+		if (block.functions != null && block.functions.scheduled_tick != null
+				&& block.functions.scheduled_tick.predicate != null
+				&& block.functions.scheduled_tick.predicate.matches()) {
 			Optional<CommandFunction<CommandSourceStack>> function = world.getServer().getFunctions().get(block.functions.scheduled_tick.function_file);
 			function.ifPresent(commandFunction -> world.getServer().getFunctions().execute(commandFunction, world.getServer().createCommandSourceStack()));
 		}
@@ -113,7 +115,9 @@ public class DyeableBlock extends BaseEntityBlock implements ISeatProvider {
 
 	@Override
 	public void randomTick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
-		if (block.functions.random_tick.predicate.matches()) {
+		if (block.functions != null && block.functions.random_tick != null
+				&& block.functions.random_tick.predicate != null
+				&& block.functions.random_tick.predicate.matches()) {
 			Optional<CommandFunction<CommandSourceStack>> function = world.getServer().getFunctions().get(block.functions.random_tick.function_file);
 			function.ifPresent(commandFunction -> world.getServer().getFunctions().execute(commandFunction, world.getServer().createCommandSourceStack()));
 		}

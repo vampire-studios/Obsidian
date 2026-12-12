@@ -7,7 +7,8 @@
   "rendering": { "model": "minecraft:block/stone" },
   "behaviour": {
     "processing": {
-      "type": "MIXER",
+      "type": "processor",
+      "input_slots": 2,
       "redstone": "UNPOWERED",
       "comparator": "OUTPUT",
       "automation": {
@@ -17,8 +18,8 @@
       },
       "recipes": [{
         "id": "mix_gravel",
-        "inputs": [{ "item": "minecraft:cobblestone" }, { "item": "minecraft:sand" }],
-        "output": { "item": "minecraft:gravel", "count": 2 },
+        "inputs": ["minecraft:cobblestone", "minecraft:sand"],
+        "result": { "id": "minecraft:gravel", "count": 2 },
         "ticks": 100
       }]
     }

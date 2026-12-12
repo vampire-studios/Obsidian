@@ -7,6 +7,11 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import io.github.vampirestudios.obsidian.addon_modules.DataComponentMapDeserializer;
 import io.github.vampirestudios.obsidian.api.obsidian.*;
+import com.google.gson.reflect.TypeToken;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonWriter;
+import io.github.vampirestudios.obsidian.api.obsidian.block.DropInformation;
+import io.github.vampirestudios.obsidian.api.obsidian.block.ProcessingSettings;
 import io.github.vampirestudios.obsidian.api.obsidian.palette.PaletteColor;
 import io.github.vampirestudios.obsidian.registry.components.actionPos.ActionPosition;
 import io.github.vampirestudios.obsidian.utils.IntArray;
@@ -41,17 +46,137 @@ import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableIn
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
+import java.io.IOException;
 import java.lang.reflect.Type;
 import java.util.List;
 
 public class BaseGson {
-	private static final HolderLookup.Provider GLOBAL_REGISTRIES = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+	public static final HolderLookup.Provider GLOBAL_REGISTRIES = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+
+	/**
+	 * Lets a station's {@code recipes} hold either a recipe or the id of a list of them. A string becomes
+	 * a placeholder carrying the id, which the station expands before anything reads its recipes; an
+	 * object is bound as a recipe in the ordinary way.
+	 */
+	private static final TypeAdapterFactory RECIPE_REFERENCES = new TypeAdapterFactory() {
+		@Override
+		public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type) {
+			if (!ProcessingSettings.Recipe.class.equals(type.getRawType())) return null;
+			TypeAdapter<T> delegate = gson.getDelegateAdapter(this, type);
+			TypeAdapter<JsonElement> elements = gson.getAdapter(JsonElement.class);
+			return new TypeAdapter<>() {
+				@Override
+				public void write(JsonWriter out, T value) throws IOException {
+					delegate.write(out, value);
+				}
+
+				@Override
+				@SuppressWarnings("unchecked")
+				public T read(JsonReader in) throws IOException {
+					JsonElement element = elements.read(in);
+					if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isString()) {
+						return delegate.fromJsonTree(singulars(element));
+					}
+					try {
+						return (T) ProcessingSettings.Recipe.reference(element.getAsString());
+					} catch (IllegalArgumentException e) {
+						throw new JsonParseException(e.getMessage(), e);
+					}
+				}
+			};
+		}
+	};
+
+	/** Everything that names an item or an item tag, and so can be written as just that name. */
+	private static final List<Class<?>> ITEM_REFERENCES = List.of(
+			ProcessingSettings.Input.class,
+			ProcessingSettings.Fuel.class,
+			io.github.vampirestudios.obsidian.api.obsidian.block.AdditionalBlockInformation.Convertible.ConversionItem.class,
+			io.github.vampirestudios.obsidian.api.obsidian.world.Pattern.Cost.Entry.class
+	);
+
+	/**
+	 * Lets anything that names an item or a tag — an ingredient, a fuel, an offering, a conversion item, a
+	 * pattern's cost — be written as vanilla writes one, {@code "minecraft:cobblestone"} or
+	 * {@code "#minecraft:planks"}, as well as spelled out as an object. A {@code #} means a tag wherever
+	 * it is written, so {@code {"id": "#minecraft:planks", "count": 4}} is a tag too.
+	 */
+	private static final TypeAdapterFactory ITEM_SHORTHAND = new TypeAdapterFactory() {
+		@Override
+		public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type) {
+			if (ITEM_REFERENCES.stream().noneMatch(reference -> reference.isAssignableFrom(type.getRawType()))) {
+				return null;
+			}
+			TypeAdapter<T> delegate = gson.getDelegateAdapter(this, type);
+			TypeAdapter<JsonElement> elements = gson.getAdapter(JsonElement.class);
+			return new TypeAdapter<>() {
+				@Override
+				public void write(JsonWriter out, T value) throws IOException {
+					delegate.write(out, value);
+				}
+
+				@Override
+				public T read(JsonReader in) throws IOException {
+					JsonElement element = elements.read(in);
+					JsonObject object;
+					if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
+						object = new JsonObject();
+						object.addProperty("item", element.getAsString());
+					} else if (element.isJsonObject()) {
+						object = element.getAsJsonObject().deepCopy();
+					} else {
+						return delegate.fromJsonTree(element);
+					}
+					for (String key : new String[]{"item", "id", "tag"}) {
+						JsonElement value = object.get(key);
+						if (value == null || !value.isJsonPrimitive() || !value.getAsString().startsWith("#")) continue;
+						object.remove(key);
+						object.addProperty("tag", value.getAsString().substring(1));
+					}
+					return delegate.fromJsonTree(object);
+				}
+			};
+		}
+	};
+
+	/**
+	 * A recipe with one ingredient can say so with {@code "input"}, and one making one thing with
+	 * {@code "result"} (or the older {@code "output"}); the plural can also be that one entry rather than a
+	 * list holding it. Either way it becomes the list the recipe is read as.
+	 */
+	private static JsonElement singulars(JsonElement element) {
+		if (!element.isJsonObject()) return element;
+		JsonObject copy = element.getAsJsonObject().deepCopy();
+		asList(copy, "inputs", "input");
+		asList(copy, "results", "result", "output");
+		return copy;
+	}
+
+	private static void asList(JsonObject recipe, String plural, String... singulars) {
+		String written = recipe.has(plural) ? plural : null;
+		for (String singular : singulars) {
+			if (!recipe.has(singular)) continue;
+			if (written != null) {
+				throw new JsonParseException("A recipe takes \"" + written + "\" or \"" + singular + "\", not both");
+			}
+			written = singular;
+		}
+		if (written == null) return;
+		JsonElement value = recipe.remove(written);
+		if (value.isJsonArray()) {
+			recipe.add(plural, value);
+			return;
+		}
+		JsonArray list = new JsonArray();
+		list.add(value);
+		recipe.add(plural, list);
+	}
 
 	public static final Gson GSON = new GsonBuilder()
 			.disableHtmlEscaping().setPrettyPrinting().setLenient()
 			.enableComplexMapKeySerialization()
 			.registerTypeAdapter(Identifier.class, new IdentifierTypeAdapter())
-			.registerTypeAdapter(NameInformation.class, new NameInformationDeserializer())
+			.registerTypeAdapter(PackText.class, new PackTextDeserializer())
 			.registerTypeAdapter(TriState.class, new TriStateAdapter())
 			.registerTypeAdapter(IntArray.class, new IntArrayTypeAdapter())
 			.registerTypeAdapter(PaletteColor.class, new PaletteColor.Adapter())
@@ -81,6 +206,21 @@ public class BaseGson {
 			.registerTypeAdapter(Display.TextDisplay.Align.class, new CodecSerializer<>(Display.TextDisplay.Align.CODEC))
 			.registerTypeAdapter(Brightness.class, new CodecSerializer<>(Brightness.CODEC))
 			.registerTypeAdapter(ActionPosition.class, new CodecSerializer<>(ActionPosition.CODEC))
+			.registerTypeAdapter(DropInformation.Count.class,
+					new StrictCodecSerializer<>(DropInformation.Count.CODEC, "drop count"))
+			.registerTypeAdapter(DropInformation.Fortune.class,
+					new StrictCodecSerializer<>(DropInformation.Fortune.CODEC, "drop fortune"))
+			.registerTypeAdapter(io.github.vampirestudios.obsidian.api.obsidian.block.ProcessingNumbers.IntValue.class,
+					new StrictCodecSerializer<>(io.github.vampirestudios.obsidian.api.obsidian.block.ProcessingNumbers.IntValue.CODEC, "number"))
+			.registerTypeAdapter(io.github.vampirestudios.obsidian.api.obsidian.block.ProcessingNumbers.FloatValue.class,
+					new StrictCodecSerializer<>(io.github.vampirestudios.obsidian.api.obsidian.block.ProcessingNumbers.FloatValue.CODEC, "number"))
+			.registerTypeAdapterFactory(RECIPE_REFERENCES)
+			.registerTypeAdapterFactory(ITEM_SHORTHAND)
+			.registerTypeAdapter(io.github.vampirestudios.obsidian.api.obsidian.block.ProcessingResult.class,
+					new io.github.vampirestudios.obsidian.api.obsidian.block.ProcessingResult.Adapter())
+			.registerTypeAdapter(ItemStackSpec.class, new ItemStackSpec.Adapter())
+			.registerTypeAdapter(io.github.vampirestudios.obsidian.api.obsidian.menu.MenuStorage.class,
+					new io.github.vampirestudios.obsidian.api.obsidian.menu.MenuStorage.Adapter())
 			.create();
 
 	private record ItemStackSerializer() implements JsonSerializer<ItemStack>, JsonDeserializer<ItemStack> {
@@ -115,6 +255,25 @@ public class BaseGson {
 		@Override
 		public JsonElement serialize(T src, Type typeOfSrc, JsonSerializationContext context) {
 			return new JsonPrimitive("" + this.registry.getId(src));
+		}
+	}
+
+	/**
+	 * The same bridge, for a value a pack writes by hand: a malformed one is reported with the codec's own
+	 * error rather than quietly becoming null, which would leave the pack looking like it worked.
+	 */
+	private record StrictCodecSerializer<T>(Codec<T> codec, String what)
+			implements JsonSerializer<T>, JsonDeserializer<T> {
+		@Override
+		public T deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext context) throws JsonParseException {
+			return this.codec.parse(JsonOps.INSTANCE, json)
+					.getOrThrow(error -> new JsonParseException("Bad " + this.what + ": " + error));
+		}
+
+		@Override
+		public JsonElement serialize(T src, Type typeOfSrc, JsonSerializationContext context) {
+			return src == null ? JsonNull.INSTANCE : this.codec.encodeStart(JsonOps.INSTANCE, src)
+					.getOrThrow(error -> new JsonParseException("Bad " + this.what + ": " + error));
 		}
 	}
 

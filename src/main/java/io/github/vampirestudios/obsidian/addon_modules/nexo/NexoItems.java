@@ -27,7 +27,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
@@ -145,8 +146,8 @@ public class NexoItems implements AddonModule {
 
 		Item registeredItem = null;
 		if (nexoItem.mechanics != null && nexoItem.mechanics.furniture != null) {
-					SoundType sound = nexoItem.mechanics.furniture.block_sounds != null
-							? nexoItem.mechanics.furniture.block_sounds.getSoundType() : SoundType.WOOD;
+					ResourceKey<BlockSoundSet> sound = nexoItem.mechanics.furniture.block_sounds != null
+							? nexoItem.mechanics.furniture.block_sounds.getSoundType() : BlockSoundSets.WOOD;
 					BlockBehaviour.Properties properties = BlockBehaviour.Properties.of().strength(1.5f).sound(sound)
 							.setId(ResourceKey.create(Registries.BLOCK, itemId));
 					// a) make the block
@@ -173,8 +174,8 @@ public class NexoItems implements AddonModule {
 			NexoItem.Mechanics.CustomBlock mechanic = customBlockMechanic(nexoItem);
 			float hardness = mechanic != null && mechanic.hardness > 0 ? mechanic.hardness : 1.5F;
 			float resistance = mechanic != null && mechanic.blast_resistant ? 1200.0F : hardness;
-			SoundType sound = mechanic != null && mechanic.block_sounds != null
-					? mechanic.block_sounds.getSoundType() : SoundType.WOOD;
+			ResourceKey<BlockSoundSet> sound = mechanic != null && mechanic.block_sounds != null
+					? mechanic.block_sounds.getSoundType() : BlockSoundSets.WOOD;
 			BlockBehaviour.Properties properties = BlockBehaviour.Properties.of()
 					.strength(hardness, resistance).sound(sound)
 					.setId(ResourceKey.create(Registries.BLOCK, itemId));

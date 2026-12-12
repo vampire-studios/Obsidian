@@ -70,10 +70,10 @@ public class AddonCommands {
 			var arg = switch (def.type) {
 				case "player" -> Commands.argument(def.name, EntityArgument.player());
 				case "integer" ->
-						Commands.argument(def.name, com.mojang.brigadier.arguments.IntegerArgumentType.integer());
+						Commands.argument(def.name, net.minecraft.commands.arguments.IntegerArgument.integer());
 				case "string" ->
-						Commands.argument(def.name, com.mojang.brigadier.arguments.StringArgumentType.string());
-				default -> Commands.argument(def.name, com.mojang.brigadier.arguments.StringArgumentType.word());
+						Commands.argument(def.name, net.minecraft.commands.arguments.StringArgument.string());
+				default -> Commands.argument(def.name, net.minecraft.commands.arguments.StringArgument.word());
 			};
 
 			if (head == null) {

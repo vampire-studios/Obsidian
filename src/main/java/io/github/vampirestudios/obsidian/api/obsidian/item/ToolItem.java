@@ -72,43 +72,30 @@ public class ToolItem extends Item {
 		// Not every tool type is made of something — a brush or a fishing rod has no material.
 		if (material == null) return null;
 
-		switch (material) {
-			case Identifier Identifier -> {
-				if (Identifier.getNamespace().contains("minecraft")) {
-					String path = Identifier.getPath().toUpperCase(Locale.ROOT);
-					return switch (path) {
-						case "WOOD" -> ToolMaterial.WOOD;
-						case "STONE" -> ToolMaterial.STONE;
-						case "IRON" -> ToolMaterial.IRON;
-						case "GOLD" -> ToolMaterial.GOLD;
-						case "DIAMOND" -> ToolMaterial.DIAMOND;
-						case "NETHERITE" -> ToolMaterial.NETHERITE;
-						default -> throw new IllegalStateException("Unexpected value: " + path);
-					};
-				}
-				return ContentRegistries.TOOL_MATERIALS.getValue(Identifier);
-			}
-			case String s -> {
-				Identifier location = Identifier.tryParse(s);
-				if (location.getNamespace().contains("minecraft")) {
-					String path = location.getPath().toUpperCase(Locale.ROOT);
-					return switch (path) {
-						case "WOOD" -> ToolMaterial.WOOD;
-						case "STONE" -> ToolMaterial.STONE;
-						case "IRON" -> ToolMaterial.IRON;
-						case "GOLD" -> ToolMaterial.GOLD;
-						case "DIAMOND" -> ToolMaterial.DIAMOND;
-						case "NETHERITE" -> ToolMaterial.NETHERITE;
-						default -> throw new IllegalStateException("Unexpected value: " + path);
-					};
-				}
-				return ContentRegistries.TOOL_MATERIALS.getValue(location);
-			}
-			case null, default -> {
-				System.out.printf("Tier is null for %s%n", this.information.id);
-				return null;
-			}
+		Identifier location = switch (material) {
+			case Identifier id -> id;
+			case String s -> Identifier.tryParse(s);
+			default -> null;
+		};
+		if (location == null) {
+			throw new IllegalArgumentException("Invalid tool material \"" + material + "\" for: "
+					+ (this.information != null ? this.information.id : "<unknown>"));
 		}
+
+		if (location.getNamespace().equals("minecraft")) {
+			String path = location.getPath().toUpperCase(Locale.ROOT);
+			return switch (path) {
+				case "WOOD" -> ToolMaterial.WOOD;
+				case "STONE" -> ToolMaterial.STONE;
+				case "COPPER" -> ToolMaterial.COPPER;
+				case "IRON" -> ToolMaterial.IRON;
+				case "GOLD" -> ToolMaterial.GOLD;
+				case "DIAMOND" -> ToolMaterial.DIAMOND;
+				case "NETHERITE" -> ToolMaterial.NETHERITE;
+				default -> throw new IllegalStateException("Unexpected vanilla tool material: " + path);
+			};
+		}
+		return ContentRegistries.TOOL_MATERIALS.getValue(location);
 	}
 
 }

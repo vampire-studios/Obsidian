@@ -11,7 +11,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -22,22 +22,22 @@ import java.util.regex.Pattern;
 public class Util {
 	public static final SegmentedAnglePrecision SEGMENTED_ANGLE8 = new SegmentedAnglePrecision(3); // 3 bits precision = 8
 
-	public static void handleBlockPlaceEffects(ServerPlayer player, InteractionHand hand, BlockPos pos, SoundType type) {
+	public static void handleBlockPlaceEffects(ServerPlayer player, InteractionHand hand, BlockPos pos, BlockSoundSet type) {
 //		player.swing(hand, true);
 		Util.playBlockPlaceSound(player, pos, type);
 	}
 
-	public static void playBlockPlaceSound(ServerPlayer player, BlockPos pos, SoundType type) {
-		player.connection.send(new ClientboundSoundPacket(
-				Holder.direct(type.getPlaceSound()),
+	public static void playBlockPlaceSound(ServerPlayer player, BlockPos pos, BlockSoundSet type) {
+		type.placeSound().ifPresent(sound -> player.connection.send(new ClientboundSoundPacket(
+				sound,
 				SoundSource.BLOCKS,
 				pos.getX(),
 				pos.getY(),
 				pos.getZ(),
-				(type.getVolume() + 1.0F) / 2.0F,
-				type.getPitch() * 0.8F,
+				(type.volume() + 1.0F) / 2.0F,
+				type.pitch() * 0.8F,
 				player.level().getRandom().nextLong()
-		));
+		)));
 	}
 
 	public static Optional<Integer> validateAndConvertHexColor(String hexColor) {

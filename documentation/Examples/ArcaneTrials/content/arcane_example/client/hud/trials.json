@@ -1,0 +1,17 @@
+{
+  "anchor": "top_left",
+  "x": 6,
+  "y": 6,
+  "visible_when": { "value": "counter:arcane_example:warden_kills", "min": 1 },
+  "elements": [
+    { "type": "icon", "item": "minecraft:wither_skeleton_skull", "x": 0, "y": 0 },
+    {
+      "type": "text",
+      "text": "Wardens slain: {value}",
+      "value": "counter:arcane_example:warden_kills",
+      "x": 20,
+      "y": 4,
+      "color": "#FFD27F"
+    }
+  ]
+}

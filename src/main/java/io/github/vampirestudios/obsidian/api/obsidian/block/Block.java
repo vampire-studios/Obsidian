@@ -1,12 +1,12 @@
 package io.github.vampirestudios.obsidian.api.obsidian.block;
 
 import com.electronwill.nightconfig.core.conversion.Path;
+import com.google.gson.JsonObject;
 import com.google.gson.annotations.SerializedName;
 import io.github.vampirestudios.obsidian.api.bedrock.Description;
 import io.github.vampirestudios.obsidian.api.obsidian.DisplayInformation;
-import io.github.vampirestudios.obsidian.api.obsidian.NameInformation;
+import io.github.vampirestudios.obsidian.api.obsidian.PackText;
 import io.github.vampirestudios.obsidian.api.obsidian.PaintingTableInformation;
-import io.github.vampirestudios.obsidian.api.obsidian.SpecialText;
 import io.github.vampirestudios.obsidian.api.obsidian.item.FoodInformation;
 import io.github.vampirestudios.obsidian.api.obsidian.menu.CustomMenuConfig;
 import net.minecraft.core.component.DataComponentMap;
@@ -81,11 +81,11 @@ public class Block {
 	@SerializedName("painting_table_information")
 	public PaintingTableInformation paintingTableInformation;
 
-	public List<SpecialText> lore = new ArrayList<>();
+	public List<PackText> lore = new ArrayList<>();
 
 	public void addLore(Consumer<Component> tooltip) {
 		if (lore != null && !lore.isEmpty()) {
-			for (SpecialText text : lore) {
+			for (PackText text : lore) {
 				tooltip.accept(text.getName());
 			}
 		}
@@ -171,7 +171,7 @@ public class Block {
 			public boolean slab = true;
 
 			public static class VariantBlock {
-				public NameInformation name;
+				public PackText name;
 				public DisplayInformation display;
 				public transient net.minecraft.resources.Identifier id;
 			}
@@ -263,13 +263,20 @@ public class Block {
 			/**
 			 * The title shown at the top of the container screen. Without one the block's own name is used.
 			 */
-			public NameInformation name;
+			public PackText name;
 
 			/**
 			 * How many slots the container holds. Either {@code 5}, for a hopper-shaped screen, or a
 			 * multiple of 9 from 9 to 81 — nine rows being the largest screen Obsidian registers.
 			 */
 			public int size = 27;
+
+			/**
+			 * How the container's screen looks, kept as the pack wrote it: any of the screen style fields, laid
+			 * over the {@code preset} it names. Without one the block opens vanilla's own chest or hopper screen,
+			 * so a pack only gets Obsidian's screen when it asks for one.
+			 */
+			public JsonObject gui;
 
 			/**
 			 * Whether the contents are thrown away once the last viewer closes the screen. Useful for

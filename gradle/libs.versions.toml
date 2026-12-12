@@ -1,8 +1,8 @@
 [versions]
-    minecraft = '26.3-pre-2'
-    fabric-loader = "0.19.5"
+    minecraft = '26.4-rc-1'
+    fabric-loader = "0.20.1"
 
-    fabric = "0.159.1+26.3"
+    fabric = "0.169.2+26.4"
 
     vampirelib = "7.2.0+build.1-1.21.5"
     owo-lib = '0.13.0+1.21.11'

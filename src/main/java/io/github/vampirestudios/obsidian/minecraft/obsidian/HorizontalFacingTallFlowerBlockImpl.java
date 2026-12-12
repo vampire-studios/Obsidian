@@ -29,10 +29,12 @@ public class HorizontalFacingTallFlowerBlockImpl extends DoublePlantBlock implem
 	}
 
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
-		return this.defaultBlockState().setValue(FACING, context.getNearestLookingDirection().getOpposite());
+		BlockState state = super.getStateForPlacement(context);
+		return state != null ? state.setValue(FACING, context.getHorizontalDirection().getOpposite()) : null;
 	}
 
 	protected void createBlockStateDefinition(StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) {
+		super.createBlockStateDefinition(builder);
 		builder.add(FACING);
 	}
 

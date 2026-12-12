@@ -2,6 +2,7 @@ package io.github.vampirestudios.obsidian.api.obsidian.block;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
@@ -47,14 +48,17 @@ public class SaplingBaseBlock extends VegetationBlock implements BonemealableBlo
 	public void generateNew(ServerLevel world, BlockPos pos, BlockState state) {
 		if (state.getValue(STAGE) == 0) {
 			world.setBlock(pos, state.cycle(STAGE), 4);
-		} else {
-			if (block.placeable_feature != null) {
-				world.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
-				if (world.registryAccess().lookupOrThrow(Registries.FEATURE).containsKey(block.placeable_feature)) {
-					Feature feature = world.registryAccess().lookupOrThrow(Registries.FEATURE).getValue(block.placeable_feature);
-					assert feature != null;
-					feature.place(world, world.getChunkSource().getGenerator(), world.getRandom(), pos);
-				}
+		} else if (block != null && block.placeable_feature != null) {
+			var lookup = world.registryAccess().lookup(Registries.FEATURE).orElse(null);
+			if (lookup == null) return;
+
+			var holder = lookup.get(ResourceKey.create(Registries.FEATURE, block.placeable_feature)).orElse(null);
+			if (holder == null) return;
+
+			Feature feature = holder.value();
+			world.setBlock(pos, Blocks.AIR.defaultBlockState(), 4);
+			if (!feature.place(world, world.getChunkSource().getGenerator(), world.getRandom(), pos)) {
+				world.setBlock(pos, state, 4);
 			}
 		}
 	}
@@ -63,7 +67,6 @@ public class SaplingBaseBlock extends VegetationBlock implements BonemealableBlo
 	public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state, BonemealSource source) {
 		return true;
 	}
-
 
 	@Override
 	public boolean isBonemealSuccess(Level world, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {

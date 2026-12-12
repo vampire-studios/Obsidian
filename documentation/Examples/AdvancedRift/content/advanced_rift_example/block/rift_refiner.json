@@ -1,25 +1,16 @@
 {
-  "block_type": "block",
   "information": {
     "name": "Rift Refiner"
   },
   "behaviour": {
     "processing": {
-      "type": "MIXER",
+      "type": "processor",
+      "input_slots": 2,
       "recipes": [
         {
           "id": "condense_core",
-          "inputs": [
-            {
-              "item": "minecraft:echo_shard"
-            },
-            {
-              "item": "minecraft:amethyst_shard"
-            }
-          ],
-          "output": {
-            "item": "advanced_rift_example:rift_core"
-          },
+          "inputs": ["minecraft:echo_shard", "minecraft:amethyst_shard"],
+          "result": "advanced_rift_example:rift_core",
           "ticks": 160
         }
       ]

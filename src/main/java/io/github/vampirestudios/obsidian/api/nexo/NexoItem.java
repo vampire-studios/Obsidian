@@ -10,6 +10,8 @@ import com.google.common.collect.ImmutableList;
 import com.google.gson.annotations.SerializedName;
 import eu.pb4.placeholders.api.parsers.TagParser;
 import io.github.vampirestudios.obsidian.Obsidian;
+import io.github.vampirestudios.obsidian.addon_modules.ContentUtils;
+import io.github.vampirestudios.obsidian.api.obsidian.block.CustomSoundGroup;
 import io.github.vampirestudios.obsidian.minecraft.oraxen.*;
 import io.github.vampirestudios.obsidian.registry.ContentRegistries;
 import net.minecraft.core.BlockPos;
@@ -46,7 +48,7 @@ import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
@@ -495,17 +497,18 @@ public class NexoItem {
 			public Identifier step_sound;
 			public Identifier fall_sound;
 
-			public SoundType getSoundType() {
-				SoundEvent place = resolve(place_sound, SoundType.WOOD.getPlaceSound());
-				SoundEvent breakSound1 = resolve(break_sound, SoundType.WOOD.getBreakSound());
-				SoundEvent hit = resolve(hit_sound, SoundType.WOOD.getHitSound());
-				SoundEvent step = resolve(step_sound, SoundType.WOOD.getStepSound());
-				SoundEvent fall = resolve(fall_sound, SoundType.WOOD.getFallSound());
-				return new SoundType(1.0f, 1.0f, breakSound1, step, place, hit, fall);
+			public ResourceKey<BlockSoundSet> getSoundType() {
+				CustomSoundGroup group = new CustomSoundGroup();
+				group.place_sound = orWood(place_sound, "place");
+				group.break_sound = orWood(break_sound, "break");
+				group.hit_sound = orWood(hit_sound, "hit");
+				group.step_sound = orWood(step_sound, "step");
+				group.fall_sound = orWood(fall_sound, "fall");
+				return ContentUtils.inlineSoundSet(group);
 			}
 
-			private static SoundEvent resolve(Identifier id, SoundEvent fallback) {
-				return id == null ? fallback : BuiltInRegistries.SOUND_EVENT.getOptional(id).orElse(fallback);
+			private static Identifier orWood(Identifier id, String event) {
+				return id != null ? id : Identifier.withDefaultNamespace("block.wood." + event);
 			}
 		}
 

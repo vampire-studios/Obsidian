@@ -170,7 +170,10 @@ is what makes wave three different from wave one:
       "name_visible": false,
       "equipment": {
         "head": "minecraft:iron_helmet",
-        "mainhand": "examplepack:cheese_cleaver"
+        "mainhand": {
+          "id": "examplepack:cheese_cleaver",
+          "components": { "minecraft:enchantments": { "minecraft:sharpness": 2 } }
+        }
       },
       "attributes": {
         "minecraft:max_health": 40,
@@ -190,7 +193,7 @@ is what makes wave three different from wave one:
 | `count` | `1` | How many, before `per_player` scaling. |
 | `name` | — | A name shown above the mob. See [Names](./Names.md). |
 | `name_visible` | `false` | Whether the name always shows rather than only when looked at. |
-| `equipment` | — | Slot → item id. `head`, `chest`, `legs`, `feet`, `mainhand`, `offhand`, `body`. |
+| `equipment` | — | Slot → [item stack](./ItemStack.md), so gear can be enchanted or named. `head`, `chest`, `legs`, `feet`, `mainhand`, `offhand`, `body`. |
 | `attributes` | — | Attribute id → base value. |
 | `effects` | — | [Effects](./EffectInstances.md) applied on spawn. |
 | `persistent` | `true` | Whether the mob refuses to despawn. |
@@ -373,7 +376,7 @@ So the same mechanism gives you announcements and rewards:
     "on_start":    [{ "action": "send_message", "message": "The siege begins!" }],
     "on_complete": [
       { "action": "send_message", "message": "The siege is broken." },
-      { "action": "give_item", "item": "examplepack:siege_medal" },
+      { "action": "give_item", "id": "examplepack:siege_medal" },
       { "action": "spawn_loot", "loot_table": "examplepack:siege_hoard" }
     ]
   }
@@ -448,11 +451,11 @@ Everyone who was there gets something; the people who did the work get more:
   "rewards": {
     "threshold": 3,
     "participation": [
-      { "action": "give_item", "item": "minecraft:emerald", "count": 2 },
+      { "action": "give_item", "id": "minecraft:emerald", "count": 2 },
       { "action": "send_message", "message": "Thanks for standing with us." }
     ],
-    "contribution": [{ "action": "give_item", "item": "examplepack:siege_medal" }],
-    "top": [{ "action": "give_item", "item": "examplepack:hero_banner" }]
+    "contribution": [{ "action": "give_item", "id": "examplepack:siege_medal" }],
+    "top": [{ "action": "give_item", "id": "examplepack:hero_banner" }]
   }
 }
 ```
@@ -462,22 +465,38 @@ Everyone who was there gets something; the people who did the work get more:
 | `participation` | — | Actions for **every** participant, however little they did. |
 | `contribution` | — | Actions for participants who reached `threshold`. |
 | `top` | — | Actions for the single highest contributor. Nothing if nobody contributed. |
-| `threshold` | `1` | Kills of the event's own mobs needed to count as a contributor. |
+| `threshold` | `1` | Total contribution points needed to earn the contribution tier. |
+| `kill_points` | `1` | Points per killing blow on an event-owned mob; `0` disables kill credit. Range `0–1000`. |
 
 Rewards are given on completion only — a lost event pays nothing beyond whatever `on_fail` chooses.
 
 ### What counts as contribution
 
-**Kills of the event's own mobs, credited to whoever landed the killing blow.** That is all the death
-hook can see.
+Contribution is a per-player score for the whole event:
 
-It follows that someone healing, tanking, building barricades or reviving people contributes nothing
-*measurable*, and that is exactly why `participation` exists and is listed first. A support player who
-never lands a hit is still a participant and still gets paid; the kill count is a bonus on top, not the
-whole reward. Weighting rewards purely by kills would quietly punish the people doing the least
-countable work.
+| Activity | Default points | Credited to |
+| --- | ---: | --- |
+| Kill one of this event's own mobs | `1` | The participant who landed the killing blow. Controlled by `rewards.kill_points`. |
+| Deliver an item to a `DELIVERY` objective | `1` per accepted item | The player making the delivery. Excess items and rejected deliveries earn nothing. |
+| Progress an `ACTIVATE_PATTERN` objective | `1` per new qualifying position | The player activating the structure. Reusing a credited position earns nothing. |
 
-The tiers stack: the top contributor gets `participation`, `contribution` **and** `top`.
+For delivery and activation objectives, set `contribution_points` to a value from `0` to `1000` to
+change the weight; `0` disables that objective's credit. For example, a delivery of four items with
+`contribution_points: 2` earns eight points, and a beacon with `contribution_points: 4` earns four.
+If one activation progresses several objectives or nearby events, each credits its own accepted progress.
+
+`HOLD_AREA` and `PROCESSING` objectives award no individual points: area progress is shared and
+processing may be automated. They accept an omitted or zero `contribution_points` only. Healing,
+building and other support still qualify through participation rather than an individual score.
+
+Scores accumulate across stages and repeats. Persisted events save the score with objective progress;
+loading a save does not award the saved deliveries or activations again. Existing saved kill counts
+remain points, without retroactive credit for older objectives. Totals cap at `2,147,483,647` points.
+
+Ties for `top` go to whichever tied player first became a participant. That order survives saves.
+Rewards go to online players at completion; an offline top contributor's prize is not reassigned.
+The tiers stack: the top contributor gets participation and top rewards, plus contribution rewards
+if their score reaches the threshold.
 
 ## Progress
 
@@ -641,25 +660,53 @@ instead. Completed objectives stay complete for the rest of that stage.
 | `DELIVERY` | `item` OR `tag` | Number of items explicitly handed in, up to `count`. |
 | `HOLD_AREA` | none | Occupied ticks up to `ticks`, while at least `min_players` are present. |
 | `ACTIVATE_PATTERN` | `pattern` | Successful activations at `count` distinct structure positions within `radius`. Reusing one structure counts once. |
-| `PROCESSING` | `station`, `recipe` | Completed batches of the inline recipe at the named station block within `radius`, up to `count`. Hopper extraction does not count again. |
+| `PROCESSING` | `station`, `recipe` | Completed batches of the recipe at the named station block within `radius`, up to `count`. Hopper extraction does not count again. |
 
 All objectives need a stable, unique `id` within their stage. Optional `x`, `y`, `z` offsets move the
 delivery point or area center from the event origin in world axes. `radius` defaults to 4, `count` to 1,
 `ticks` to 200, `min_players` to 1, and `continuous` to true. `station` is the block identifier;
-`recipe` is the recipe's local `id`, such as `cobblestone_to_gravel`.
+`recipe` is the recipe's `id`, such as `cobblestone_to_gravel` — or, for a data-pack recipe written without
+one, its file's id.
 
 An event started by a pattern uses the first occupied cell in its matched shape as its origin, as
 existing pattern actions do. Use an offset for delivery at another cell, and describe that spot in
 your event's `on_enter` message. Objective centers do not move the event's boss-bar viewing radius.
 Nearby matching events can each observe the same processing batch or structure activation; deliveries
-are credited only once. Objective actions do not add kill-contribution credit; participants still
-receive participation rewards.
+are credited only once. Deliveries and activations also award individual contribution points as
+described under [rewards](#what-counts-as-contribution); other support receives participation rewards.
 
 With `persist: true`, objective counters and distinct structure positions are saved. The wave and
 stage-enter actions still restart according to the existing persistence policy, but handed-in items
 remain credited. Stage advances and repeats reset objective progress. Bounds are 32 objectives per
 stage, counts up to 1,000,000, timers up to 1,200,000 ticks, radius/offsets up to 128 blocks, and up to
 100 required players.
+
+## Objective tracker
+
+Nearby players see the nearest active event's objectives in a compact HUD, alongside the existing
+boss bar. Counts are shared; area timers display seconds. Incomplete objectives appear first, with
+up to six visible rows depending on the screen size. `/obsidian objectives` prints the full list.
+The tracker clears when the event ends or the player leaves its viewing radius, changes dimension,
+dies, becomes a spectator or disconnects. Set `tracker: false` on an event to hide its tracker.
+
+Each objective can supply a `name` using the normal name format and `marker: true` to show distance
+and coordinates for its centre. For delivery this is the exact block to sneak-right-click; for area,
+activation and processing objectives it is the centre of the allowed area. These are HUD markers,
+not markers attached to individual structures or machines. Both fields are optional:
+
+```json
+{
+  "id": "supplies",
+  "name": { "text": "Supply the workshop" },
+  "marker": true,
+  "type": "DELIVERY",
+  "item": "minecraft:cobblestone",
+  "count": 16
+}
+```
+
+Players viewing the event receive one chat message when an objective completes. Completed objectives
+restored from a save do not announce themselves again. Repeating a stage starts fresh notifications.
 
 ## See also
 

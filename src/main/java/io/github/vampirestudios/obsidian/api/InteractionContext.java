@@ -35,8 +35,20 @@ public record InteractionContext(
 		@Nullable Direction facing,
 		@Nullable InteractionHand hand,
 		@Nullable Vec3 hitPos,
-		@Nullable EquipmentSlot slot
+		@Nullable EquipmentSlot slot,
+		@Nullable LivingEntity source
 ) {
+
+	/**
+	 * A context with no {@link #source()} — every trigger but a pack mob's own events. The source is the
+	 * mob the event belongs to, kept apart from the player and the target so an area action knows not to
+	 * catch the mob that set it off.
+	 */
+	public InteractionContext(Level level, @Nullable Player player, @Nullable LivingEntity target, @Nullable BlockPos pos,
+	                          @Nullable Direction facing, @Nullable InteractionHand hand, @Nullable Vec3 hitPos,
+	                          @Nullable EquipmentSlot slot) {
+		this(level, player, target, pos, facing, hand, hitPos, slot, null);
+	}
 
 	/** An interaction with nothing but the player: right-clicking in mid-air, inventory ticks, pickups. */
 	public static InteractionContext of(Player player) {
@@ -154,10 +166,27 @@ public record InteractionContext(
 	}
 
 	public InteractionContext withTarget(@Nullable LivingEntity newTarget) {
-		return new InteractionContext(level, player, newTarget, pos, facing, hand, hitPos, slot);
+		return new InteractionContext(level, player, newTarget, pos, facing, hand, hitPos, slot, source);
 	}
 
 	public InteractionContext withBlock(@Nullable BlockPos newPos, @Nullable Direction newFacing) {
-		return new InteractionContext(level, player, target, newPos, newFacing, hand, hitPos, slot);
+		return new InteractionContext(level, player, target, newPos, newFacing, hand, hitPos, slot, source);
+	}
+
+	public InteractionContext withPlayer(@Nullable Player newPlayer) {
+		return new InteractionContext(level, newPlayer, target, pos, facing, hand, hitPos, slot, source);
+	}
+
+	/**
+	 * The same event with someone else standing in as the player — one of the players an area action
+	 * found. The hand, the slot and the target belonged to whoever triggered it, so they are left behind.
+	 */
+	public InteractionContext asPlayer(Player other) {
+		return new InteractionContext(level, other, null, pos, facing, null, hitPos, null, source);
+	}
+
+	/** The same event moved to another block, with the exact hit point and face dropped as no longer true. */
+	public InteractionContext at(BlockPos newPos) {
+		return new InteractionContext(level, player, target, newPos, null, hand, null, slot, source);
 	}
 }

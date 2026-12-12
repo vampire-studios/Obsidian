@@ -10,7 +10,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
+import com.mojang.blaze3d.Blaze3D;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -74,8 +74,8 @@ public class PackInspectionScreen extends Screen {
 					details.add(Component.translatable("gui.obsidian.inspect.behaviors", String.join(", ", behavior.keySet())));
 					if (definition.behaviour.processing != null) {
 						var processing = definition.behaviour.processing;
-						details.add(Component.translatable("gui.obsidian.inspect.processing", processing.type, processing.redstone, processing.comparator));
-						for (var recipe : processing.recipes) details.add(Component.translatable("gui.obsidian.inspect.recipe", recipe.id));
+						details.add(Component.translatable("gui.obsidian.inspect.processing", processing.presetId(), processing.redstone, processing.comparator));
+						for (var recipe : processing.recipeList()) details.add(Component.translatable("gui.obsidian.inspect.recipe", recipe.id));
 					}
 				}
 			}
@@ -108,7 +108,7 @@ public class PackInspectionScreen extends Screen {
 				.bounds(left + buttonWidth + 6, height - 55, buttonWidth, 20).build());
 		next.active = (page + 1) * pageSize < details.size();
 		var open = addRenderableWidget(Button.builder(Component.translatable("gui.obsidian.inspect.open"), _ -> {
-			if (source != null && Files.isRegularFile(source.file())) Util.getPlatform().openPath(source.file());
+			if (source != null && Files.isRegularFile(source.file())) Blaze3D.openPath(source.file());
 		}).bounds(left + (buttonWidth + 6) * 2, height - 55, buttonWidth, 20).build());
 		open.active = source != null && Files.isRegularFile(source.file());
 		addRenderableWidget(Button.builder(Component.translatable("gui.done"), _ -> onClose())
@@ -116,8 +116,8 @@ public class PackInspectionScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
 		graphics.text(font, title, 20, 15, 0xFFFFFFFF, false);
 	}
 

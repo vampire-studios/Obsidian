@@ -17,8 +17,12 @@ public class PillarBlockImpl extends RotatedPillarBlock implements PoweredBlock 
 	public io.github.vampirestudios.obsidian.api.obsidian.block.Block block;
 
 	public PillarBlockImpl(Block block, Properties settings) {
-		super(settings);
+		super(PoweredBlock.prepare(block, settings));
+		PoweredBlock.finish();
 		this.block = block;
+		if (this.defaultBlockState().hasProperty(POWERED)) {
+			this.registerDefaultState(this.defaultBlockState().setValue(POWERED, false));
+		}
 	}
 
 	@Override

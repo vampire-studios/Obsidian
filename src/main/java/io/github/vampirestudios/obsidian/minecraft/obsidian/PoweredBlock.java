@@ -4,10 +4,12 @@ import io.github.vampirestudios.obsidian.api.obsidian.block.Block;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The {@code powered} state, for any kind of block.
@@ -23,6 +25,21 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 public interface PoweredBlock {
 
 	BooleanProperty POWERED = BlockStateProperties.POWERED;
+
+	/**
+	 * Hands the block declaration to {@link #definePowered} during {@code super(...)} construction,
+	 * before subclass fields are assigned.
+	 */
+	ThreadLocal<@Nullable Block> CONSTRUCTING = new ThreadLocal<>();
+
+	static BlockBehaviour.Properties prepare(Block block, BlockBehaviour.Properties settings) {
+		CONSTRUCTING.set(block);
+		return settings;
+	}
+
+	static void finish() {
+		CONSTRUCTING.remove();
+	}
 
 	/** The declaration this block was built from. */
 	Block declaration();
@@ -43,7 +60,8 @@ public interface PoweredBlock {
 
 	/** Adds the state, from {@code createBlockStateDefinition}. */
 	default void definePowered(StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) {
-		if (declaresPowered(declaration())) builder.add(POWERED);
+		Block decl = declaration() != null ? declaration() : CONSTRUCTING.get();
+		if (declaresPowered(decl)) builder.add(POWERED);
 	}
 
 	/**

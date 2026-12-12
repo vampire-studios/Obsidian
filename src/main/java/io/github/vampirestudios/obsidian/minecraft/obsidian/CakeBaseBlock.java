@@ -1,7 +1,7 @@
 package io.github.vampirestudios.obsidian.minecraft.obsidian;
 
 import net.minecraft.world.level.block.CakeBlock;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
 public class CakeBaseBlock extends CakeBlock {
@@ -12,7 +12,7 @@ public class CakeBaseBlock extends CakeBlock {
 	}
 
 	public CakeBaseBlock(int slices, BlockBehaviour.Properties properties) {
-		super(properties.strength(0.5F).sound(SoundType.WOOL));
+		super(properties.strength(0.5F).sound(BlockSoundSets.WOOL));
 		this.slices = slices;
 	}
 

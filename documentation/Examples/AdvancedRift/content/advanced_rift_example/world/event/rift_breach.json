@@ -169,20 +169,20 @@
     "participation": [
       {
         "action": "give_item",
-        "item": "minecraft:amethyst_shard",
+        "id": "minecraft:amethyst_shard",
         "count": 4
       }
     ],
     "contribution": [
       {
         "action": "give_item",
-        "item": "advanced_rift_example:rift_core"
+        "id": "advanced_rift_example:rift_core"
       }
     ],
     "top": [
       {
         "action": "give_item",
-        "item": "minecraft:echo_shard"
+        "id": "minecraft:echo_shard"
       }
     ]
   }

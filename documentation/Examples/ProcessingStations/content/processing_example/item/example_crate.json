@@ -1,0 +1,45 @@
+{
+  "type": "CUSTOM_MENU",
+  "information": { "name": "Example Styled Crate" },
+  "rendering": { "item_model": "minecraft:item/chest_minecart" },
+  "menu_config": {
+    "title": "<gold>Styled Crate",
+    "rows": 1,
+    "gui": {
+      "preset": "obsidian:light",
+      "selection_markers": false,
+      "slot_styles": { "contents": { "border": "#E6AA52", "edge": "#F8D28B" } },
+      "animation": {
+        "open": "GROW",
+        "waiting": "CYCLE",
+        "landing": "SPIN",
+        "landing_millis": 400,
+        "cycle_millis": 60
+      },
+      "decorations": [
+        { "type": "TEXT", "x": 88, "y": 6, "centered": true, "text": "<gold>Your haul" }
+      ]
+    },
+    "loot_pool": {
+      "mode": "PREVIEW",
+      "rolls": 3,
+      "unique": true,
+      "consume": true,
+      "reveal_ticks": 10,
+      "reveal_sound": "minecraft:block.note_block.bell",
+      "open_sound": "minecraft:block.barrel.open",
+      "finish_sound": "minecraft:entity.player.levelup",
+      "reward_slots": [3, 4, 5],
+      "reveal_order": "RANDOM",
+      "entries": [
+        { "item": "minecraft:diamond", "weight": 1, "min_count": 1, "max_count": 2,
+          "reveal_sound": "minecraft:block.amethyst_block.chime" },
+        { "item": "minecraft:copper_ingot", "weight": 8, "min_count": 4, "max_count": 12 },
+        { "item": "minecraft:iron_ingot", "weight": 4, "min_count": 2, "max_count": 6 }
+      ]
+    }
+  },
+  "lore": [
+    "Right-click to roll three rewards, shown on Obsidian's own screen."
+  ]
+}

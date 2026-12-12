@@ -1,5 +1,4 @@
 {
-  "block_type": "block",
   "information": {
     "name": "Ore Crusher",
     "item_properties": {
@@ -14,21 +13,13 @@
   },
   "behaviour": {
     "processing": {
-      "type": "GRINDER",
+      "type": "processor",
       "recipes": [
         {
           "id": "crush_copper",
-          "inputs": [
-            {
-              "item": "minecraft:raw_copper"
-            }
-          ],
-          "output": {
-            "item": "ember_foundry_example:crushed_copper",
-            "count": 2
-          },
-          "ticks": 160,
-          "experience": 0
+          "input": "minecraft:raw_copper",
+          "result": { "id": "ember_foundry_example:crushed_copper", "count": 2 },
+          "ticks": 160
         }
       ],
       "comparator": "OUTPUT",

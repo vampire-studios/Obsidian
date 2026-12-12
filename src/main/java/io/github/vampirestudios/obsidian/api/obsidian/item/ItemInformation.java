@@ -1,12 +1,13 @@
 package io.github.vampirestudios.obsidian.api.obsidian.item;
 
 import io.github.vampirestudios.obsidian.api.obsidian.ItemSettings;
-import io.github.vampirestudios.obsidian.api.obsidian.NameInformation;
+import io.github.vampirestudios.obsidian.api.obsidian.PackText;
+import io.github.vampirestudios.obsidian.registry.ContentRegistries;
 import io.github.vampirestudios.obsidian.registry.components.Conversion;
 import net.minecraft.resources.Identifier;
 
 public class ItemInformation {
-	public NameInformation name;
+	public PackText name;
 	public transient Identifier id;
 
 	@com.google.gson.annotations.SerializedName("item_properties")
@@ -30,11 +31,18 @@ public class ItemInformation {
 	 * or inherited from a {@code parent}.
 	 */
 	public ItemSettings getItemSettings() {
-		boolean inline = !(itemSettings instanceof String) && !(itemSettings instanceof Identifier);
-		if (inline && resolvedSettings != null) return resolvedSettings;
+		if (resolvedSettings != null) return resolvedSettings;
+
+		boolean canCache = true;
+		if (itemSettings instanceof String s) {
+			Identifier id = Identifier.tryParse(s);
+			canCache = id == null || ContentRegistries.ITEM_SETTINGS.containsKey(id);
+		} else if (itemSettings instanceof Identifier id) {
+			canCache = ContentRegistries.ITEM_SETTINGS.containsKey(id);
+		}
 
 		ItemSettings settings = ItemSettings.resolve(itemSettings);
-		if (inline) resolvedSettings = settings;
+		if (canCache) resolvedSettings = settings;
 		return settings;
 	}
 }

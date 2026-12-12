@@ -1,0 +1,10 @@
+{
+  "information": { "name": "Example Styled Niche" },
+  "behaviour": {
+    "container": {
+      "size": 5,
+      "gui": { "preset": "obsidian:ore_ui" }
+    }
+  },
+  "rendering": { "model": "minecraft:block/hopper" }
+}

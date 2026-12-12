@@ -15,7 +15,10 @@ public class EntityUtils {
 	public static AttributeSupplier.Builder createGenericEntityAttributes(double maxHealth, double movementSpeed, Map<String, Double> customAttributes) {
 		AttributeSupplier.Builder builder = PathfinderMob.createMobAttributes()
 				.add(Attributes.MOVEMENT_SPEED, movementSpeed)
-				.add(Attributes.MAX_HEALTH, maxHealth);
+				.add(Attributes.MAX_HEALTH, maxHealth)
+				// Mobs have no attack damage unless given one, and a melee goal reads it on every swing.
+				// A pack overrides this through "attributes".
+				.add(Attributes.ATTACK_DAMAGE, 2.0D);
 
 		if (customAttributes == null || customAttributes.isEmpty()) return builder;
 

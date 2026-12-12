@@ -1,6 +1,6 @@
 package io.github.vampirestudios.obsidian.api.obsidian.item;
 
-import io.github.vampirestudios.obsidian.api.obsidian.NameInformation;
+import io.github.vampirestudios.obsidian.api.obsidian.PackText;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -20,7 +20,7 @@ public class UseActions {
 	public String right_click_actions;
 	public int gui_size;
 	public GuiType guiType;
-	public NameInformation gui_title;
+	public PackText gui_title;
 	public String url;
 	public String command;
 

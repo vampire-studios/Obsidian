@@ -1,7 +1,7 @@
 package io.github.vampirestudios.obsidian.api.obsidian.palette;
 
 import com.google.gson.annotations.SerializedName;
-import io.github.vampirestudios.obsidian.api.obsidian.NameInformation;
+import io.github.vampirestudios.obsidian.api.obsidian.PackText;
 import io.github.vampirestudios.obsidian.registry.ContentRegistries;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
@@ -48,7 +48,7 @@ public class Palette {
 	public Identifier parent;
 
 	/** Display name, used by tooltips and by anything that lets players pick a palette. */
-	public NameInformation name;
+	public PackText name;
 
 	/** Channel name → colour, in tint-layer order when this palette describes an asset. */
 	public Map<String, PaletteColor> colors = new LinkedHashMap<>();

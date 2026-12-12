@@ -1,7 +1,7 @@
 package io.github.vampirestudios.obsidian.api.obsidian.world;
 
 import com.google.gson.annotations.SerializedName;
-import io.github.vampirestudios.obsidian.api.obsidian.NameInformation;
+import io.github.vampirestudios.obsidian.api.obsidian.PackText;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.BossEvent;
 
@@ -23,13 +23,15 @@ public class WorldEvent {
 	public transient Identifier id;
 
 	/** The bar's title. Each stage may override it. */
-	public NameInformation name;
+	public PackText name;
 
 	/** How the bar looks. */
 	public Bar bar = new Bar();
 
 	/** How far from the event's origin a player has to be to see the bar and count towards it, in blocks. */
 	public int radius = 64;
+	/** Show this event's objectives in the nearby players' HUD. */
+	public boolean tracker = true;
 
 	/** The stages, run in order. An event with none starts and immediately completes. */
 	public List<Stage> stages = new ArrayList<>();
@@ -213,8 +215,11 @@ public class WorldEvent {
 		/** Actions for the single highest contributor, when anyone contributed at all. */
 		public List<Map<String, Object>> top = new ArrayList<>();
 
-		/** Kills of the event's own mobs needed to count as a contributor. */
+		/** Total contribution points needed to earn the contribution tier. */
 		public int threshold = 1;
+		/** Points for the killing blow on one of the event's own mobs; zero disables kill credit. */
+		@SerializedName("kill_points")
+		public int killPoints = 1;
 
 		public int threshold() {
 			return Math.max(1, threshold);
@@ -252,7 +257,7 @@ public class WorldEvent {
 
 	public static class Stage {
 		/** Overrides the event's name in the bar while this stage runs. */
-		public NameInformation name;
+		public PackText name;
 
 		/** What ends the stage. Declaring none leaves it running until {@code advance_event}. */
 		@SerializedName(value = "advance_when", alternate = {"until"})
@@ -395,6 +400,8 @@ public class WorldEvent {
 
 	/** Normalises a stage index for the log. */
 	public void validateObjectives() {
+		if (rewards != null && (rewards.killPoints < 0 || rewards.killPoints > 1000))
+			throw new IllegalArgumentException("rewards.kill_points must be 0–1000");
 		if (stages == null || stages.isEmpty()) throw new IllegalArgumentException("World event needs at least one stage");
 		for (int index = 0; index < stages.size(); index++) {
 			Stage stage = stages.get(index);

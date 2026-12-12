@@ -1,0 +1,108 @@
+{
+  "description": {
+    "name": "Ash Warden",
+    "spawnable": true,
+    "summonable": true,
+    "vanilla_entity_type": "minecraft:zombie",
+    "spawn_egg": {
+      "base_color": "#3A2A26",
+      "overlay_color": "#FF6A2B"
+    }
+  },
+  "entity_components": {
+    "entity_category": "monster"
+  },
+  "components": {
+    "minecraft:collision_box": { "width": 0.8, "height": 2.2 },
+    "minecraft:health": { "value": 120, "max": 120 },
+    "minecraft:movement": { "value": 0.24 },
+    "minecraft:boss": { "name": "<red>Ash Warden", "color": "red", "hud_range": 48 },
+    "minecraft:experience_reward": { "amount": 60 },
+    "minecraft:behavior.float": {},
+    "minecraft:behavior.melee_attack": { "priority": 2, "speed_multiplier": 1.0 },
+    "minecraft:behavior.look_at_player": { "priority": 8, "look_distance": 12, "probability": 0.05 },
+    "minecraft:behavior.random_stroll": { "priority": 7, "speed_multiplier": 0.8 },
+    "minecraft:behavior.hurt_by_target": {},
+    "minecraft:behavior.nearest_attackable_target": { "targets": ["minecraft:player"] }
+  },
+  "component_sets": {
+    "enraged": {
+      "minecraft:movement": { "value": 0.34 },
+      "minecraft:behavior.melee_attack": { "priority": 2, "speed_multiplier": 1.0, "cooldown_ticks": 10 },
+      "minecraft:behavior.leap_at_target": { "priority": 3 }
+    }
+  },
+  "states": [
+    { "property": "obsidian:health_percent", "max": 50, "apply": ["enraged"] }
+  ],
+  "properties": {
+    "announced_rage": { "type": "boolean", "default": false }
+  },
+  "predicates": {
+    "should_announce_rage": {
+      "all": [
+        { "property": "obsidian:health_percent", "max": 50 },
+        { "property": "announced_rage", "value": false }
+      ]
+    }
+  },
+  "timers": {
+    "shockwave": { "duration_ticks": 120, "loop": true, "on_complete_event": "shockwave" }
+  },
+  "events": {
+    "on_spawn": {
+      "actions": [
+        { "type": "run", "run": [
+          { "action": "play_sound_at", "sound": "minecraft:entity.wither.spawn", "volume": 0.6 }
+        ] }
+      ]
+    },
+    "on_target_acquired": {
+      "actions": [ { "type": "start_timer", "timer": "shockwave" } ]
+    },
+    "on_target_lost": {
+      "actions": [ { "type": "stop_timer", "timer": "shockwave" } ]
+    },
+    "on_hurt": {
+      "actions": [
+        { "type": "if", "predicate": "should_announce_rage", "then": [
+          { "type": "set_property", "property": "announced_rage", "value": true },
+          { "type": "apply_effect", "effect": "minecraft:resistance", "duration_ticks": 60, "amplifier": 1 },
+          { "type": "run", "run": [
+            { "action": "play_sound_at", "sound": "minecraft:entity.ravager.roar" },
+            { "action": "send_message", "message": "The Ash Warden is enraged!", "area": { "radius": 32, "who": "players" } }
+          ] }
+        ] }
+      ]
+    },
+    "on_attack": {
+      "actions": [
+        { "type": "run", "run": [
+          { "action": "ignite", "duration_in_seconds": 3, "chance": 0.5 }
+        ] }
+      ]
+    },
+    "shockwave": {
+      "actions": [
+        { "type": "run", "run": [
+          { "action": "spawn_particles_at", "particle": "minecraft:explosion", "count": 3, "speed": 0, "y": 1 },
+          { "action": "play_sound_at", "sound": "minecraft:entity.generic.explode" },
+          { "action": "damage", "amount": 6, "area": { "radius": 5 } }
+        ] }
+      ]
+    },
+    "on_death": {
+      "actions": [
+        { "type": "run", "run": [
+          { "action": "strike_lightning", "visual_only": true },
+          { "action": "drop_item", "id": "arcane_example:mana_shard", "count": 3 }
+        ] }
+      ]
+    }
+  },
+  "attributes": {
+    "minecraft:attack_damage": 8.0,
+    "minecraft:follow_range": 32.0,
+    "minecraft:knockback_resistance": 0.6
+  }
+}

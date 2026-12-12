@@ -5,7 +5,7 @@ import net.minecraft.resources.Identifier;
 import java.util.Map;
 
 public class ItemGroup {
-	public NameInformation name;
+	public PackText name;
 	public transient Identifier id;
 	public Identifier icon;
 	public Map<String, Identifier> tags;

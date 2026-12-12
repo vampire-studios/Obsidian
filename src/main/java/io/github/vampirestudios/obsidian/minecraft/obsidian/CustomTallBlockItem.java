@@ -28,7 +28,10 @@ public class CustomTallBlockItem extends BlockItem {
 
 	@Override
 	public boolean isFoil(ItemStack stack) {
-		return block.information.getItemSettings().hasEnchantmentGlint.orElse(stack.isEnchanted());
+		var settings = block.information.getItemSettings();
+		return settings != null && settings.hasEnchantmentGlint != null
+				? settings.hasEnchantmentGlint.orElse(super.isFoil(stack))
+				: super.isFoil(stack);
 	}
 
 }

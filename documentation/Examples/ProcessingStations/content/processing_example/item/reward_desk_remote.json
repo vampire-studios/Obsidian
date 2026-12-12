@@ -1,0 +1,12 @@
+{
+  "information": { "name": "Example Reward Desk Remote" },
+  "rendering": { "item_model": "minecraft:item/clock" },
+  "events": {
+    "on_use": [
+      { "action": "open_screen", "gui": "processing_example:reward_desk" }
+    ]
+  },
+  "lore": [
+    "Right-click to open the pack's own screen."
+  ]
+}

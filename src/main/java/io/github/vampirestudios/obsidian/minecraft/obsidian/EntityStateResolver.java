@@ -92,6 +92,8 @@ public final class EntityStateResolver {
 				boolean leftBool = left instanceof Boolean b && b;
 				if (leftBool != predicate.value) return false;
 			}
+
+			if (!withinBounds(left, predicate.min, predicate.max)) return false;
 		}
 
 		if (!predicate.all.isEmpty()) {
@@ -127,6 +129,8 @@ public final class EntityStateResolver {
 		if (state.property == null || state.property.isBlank()) return predicateMatches;
 		Object value = properties.get(state.property);
 
+		if (!withinBounds(value, state.min, state.max)) return false;
+
 		if (state.equals != null) {
 			Object expected = jsonToObject(state.equals);
 			if (!Objects.equals(value, expected)) return false;
@@ -140,6 +144,18 @@ public final class EntityStateResolver {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Whether a property sits inside optional inclusive bounds. With neither bound given anything passes;
+	 * with one given, a property that is not a number fails rather than being read as zero.
+	 */
+	private static boolean withinBounds(Object value, Double min, Double max) {
+		if (min == null && max == null) return true;
+		if (!(value instanceof Number number)) return false;
+		double actual = number.doubleValue();
+		if (min != null && actual < min) return false;
+		return max == null || actual <= max;
 	}
 
 	public static Object jsonToObject(JsonElement value) {

@@ -1,10 +1,10 @@
 package io.github.vampirestudios.obsidian.api.obsidian.block;
 
 import com.google.gson.annotations.SerializedName;
+import io.github.vampirestudios.obsidian.api.obsidian.ItemStackSpec;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -38,8 +38,11 @@ public class BushProperties extends GrowthSettings {
 	@SerializedName("ripe_age")
 	public int ripeAge = 2;
 
-	/** What picking gives. Without one, the bush gives its own item. */
-	public Identifier berry;
+	/**
+	 * What picking gives, as an item stack; its own count is ignored, since the berry counts below decide how
+	 * many. Without one, the bush gives its own item.
+	 */
+	public ItemStackSpec berry;
 
 	@SerializedName("min_berries")
 	public int minBerries = 1;
@@ -89,7 +92,7 @@ public class BushProperties extends GrowthSettings {
 
 	/** How far the bush grows, held to what the age property it will use can express. */
 	public int resolvedMaxAge() {
-		return Mth.clamp(maxAge, 1, 7);
+		return Math.clamp(maxAge, 1, 7);
 	}
 
 	/**
@@ -97,13 +100,13 @@ public class BushProperties extends GrowthSettings {
 	 * picked would only look broken.
 	 */
 	public int resolvedRipeAge() {
-		return Mth.clamp(ripeAge, 1, resolvedMaxAge());
+		return Math.clamp(ripeAge, 1, resolvedMaxAge());
 	}
 
 	/** The age a picked bush drops back to, which is by default the last one that shows no berries. */
 	public int resolvedPickedAge() {
 		int fallback = resolvedRipeAge() - 1;
-		return pickedAge == null ? fallback : Mth.clamp(pickedAge, 0, resolvedMaxAge());
+		return pickedAge == null ? fallback : Math.clamp(pickedAge, 0, resolvedMaxAge());
 	}
 
 	/** How many berries one picking gives at {@code age}. */

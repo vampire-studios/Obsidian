@@ -5,7 +5,7 @@ import com.google.gson.annotations.SerializedName;
 import io.github.vampirestudios.obsidian.BaseGson;
 import io.github.vampirestudios.obsidian.Obsidian;
 import io.github.vampirestudios.obsidian.api.obsidian.BlockSettings;
-import io.github.vampirestudios.obsidian.api.obsidian.NameInformation;
+import io.github.vampirestudios.obsidian.api.obsidian.PackText;
 import io.github.vampirestudios.obsidian.api.obsidian.TextureAndModelInformation;
 import io.github.vampirestudios.obsidian.utils.Utils;
 import net.minecraft.core.registries.Registries;
@@ -102,7 +102,7 @@ public final class CompanionBlocks {
 		public String suffix;
 
 		/** Display name. Without one, the base block's name plus the variant's own word is used. */
-		public NameInformation name;
+		public PackText name;
 
 		@SerializedName("item_group")
 		public Identifier itemGroup;

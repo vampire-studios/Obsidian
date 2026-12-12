@@ -1,10 +1,12 @@
 package io.github.vampirestudios.obsidian.minecraft.obsidian;
 
 import io.github.vampirestudios.obsidian.Obsidian;
+import io.github.vampirestudios.obsidian.api.obsidian.ItemStackSpec;
 import io.github.vampirestudios.obsidian.api.obsidian.potion.EffectInstance;
 import io.github.vampirestudios.obsidian.api.obsidian.world.MobSpec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -17,7 +19,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -81,7 +82,7 @@ public final class MobSpawner {
 		if (!(entity instanceof LivingEntity living)) return;
 
 		if (spec.hasAttributes()) applyAttributes(living, spec.attributes);
-		if (spec.hasEquipment()) applyEquipment(living, spec.equipment);
+		if (spec.hasEquipment()) applyEquipment(living, spec.equipment, level.registryAccess());
 
 		for (EffectInstance declared : spec.effects) {
 			MobEffectInstance effect = declared == null ? null : declared.toInstance();
@@ -116,18 +117,19 @@ public final class MobSpawner {
 		if (healthChanged) living.setHealth(living.getMaxHealth());
 	}
 
-	private static void applyEquipment(LivingEntity living, Map<String, Identifier> equipment) {
-		for (Map.Entry<String, Identifier> entry : equipment.entrySet()) {
+	private static void applyEquipment(LivingEntity living, Map<String, ItemStackSpec> equipment,
+	                                   HolderLookup.Provider registries) {
+		for (Map.Entry<String, ItemStackSpec> entry : equipment.entrySet()) {
 			EquipmentSlot slot = slotOf(entry.getKey());
 			if (slot == null) {
 				Obsidian.LOGGER.warn("Unknown equipment slot \"{}\" on a spawned mob.", entry.getKey());
 				continue;
 			}
 
-			Item item = entry.getValue() == null ? null : BuiltInRegistries.ITEM.getValue(entry.getValue());
-			if (item == null) continue;
+			ItemStack stack = entry.getValue() == null ? ItemStack.EMPTY : entry.getValue().stack(registries);
+			if (stack.isEmpty()) continue;
 
-			living.setItemSlot(slot, new ItemStack(item));
+			living.setItemSlot(slot, stack);
 		}
 	}
 

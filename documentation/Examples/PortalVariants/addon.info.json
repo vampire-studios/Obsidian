@@ -1,6 +1,10 @@
 {
-  "schema": 5,
-  "format": "json",
-  "id": "portal_variants",
-  "name": "Portal Variants Example"
+  "version": 5,
+  "format": "JSON",
+  "addon": {
+    "id": "processing_example",
+    "name": "Processing Stations Example",
+    "version": "1.0.0",
+    "format": "obsidian"
+  }
 }

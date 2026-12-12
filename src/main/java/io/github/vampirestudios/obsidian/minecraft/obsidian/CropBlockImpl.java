@@ -5,7 +5,6 @@ import io.github.vampirestudios.obsidian.api.obsidian.block.Growable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -47,7 +46,7 @@ public class CropBlockImpl extends CropBlock {
 	@Override
 	public int getMaxAge() {
 		if (block.growable == null || block.growable.max_age <= 0) return super.getMaxAge();
-		return Mth.clamp(block.growable.max_age, 1, super.getMaxAge());
+		return Math.clamp(block.growable.max_age, 1, super.getMaxAge());
 	}
 
 	@Override

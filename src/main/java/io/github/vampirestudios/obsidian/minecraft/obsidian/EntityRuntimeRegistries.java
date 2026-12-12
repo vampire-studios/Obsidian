@@ -3,6 +3,9 @@ package io.github.vampirestudios.obsidian.minecraft.obsidian;
 import io.github.vampirestudios.obsidian.api.obsidian.entity.Component;
 import io.github.vampirestudios.obsidian.api.obsidian.entity.Entity;
 import io.github.vampirestudios.obsidian.api.obsidian.entity.Event;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.effect.MobEffectInstance;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -73,6 +76,22 @@ public final class EntityRuntimeRegistries {
 		});
 		registerEventAction("start_timer", (entity, action, depth) -> entity.startTimer(action.timer, action.duration_ticks));
 		registerEventAction("stop_timer", (entity, action, depth) -> entity.stopTimer(action.timer));
+
+		// The way out of the entity's own state: the same actions items and blocks use, run where the
+		// mob is standing and at whoever the event is about.
+		registerEventAction("run", (entity, action, depth) -> entity.runSharedActions(action.run));
+
+		// Things only the mob can do to itself, which the shared set has no subject for.
+		registerEventAction("heal", (entity, action, depth) -> entity.heal(action.amount != null ? action.amount : 1.0F));
+		registerEventAction("apply_effect", (entity, action, depth) -> {
+			Identifier id = action.effect == null ? null : Identifier.tryParse(action.effect);
+			if (id == null) return;
+			BuiltInRegistries.MOB_EFFECT.get(id).ifPresent(effect -> entity.addEffect(new MobEffectInstance(
+					effect,
+					action.duration_ticks != null ? action.duration_ticks : 200,
+					action.amplifier != null ? action.amplifier : 0)));
+		});
+		registerEventAction("despawn", (entity, action, depth) -> entity.discard());
 
 		registerAiBackend("goal_selector", (entity, ai, activeComponents) -> entity.applyGoalSelector(ai.goal_selector, activeComponents));
 		registerAiBackend("brain", (entity, ai, activeComponents) -> {

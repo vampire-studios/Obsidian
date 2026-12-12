@@ -1,44 +1,38 @@
 package io.github.vampirestudios.obsidian.client;
 
-import io.github.vampirestudios.obsidian.api.obsidian.ui.GUI;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.WidgetSprites;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
 public class CustomButton extends Button {
-	private final WidgetSprites widgetSprites;
-	private GUI.Widget widget;
+	/** The sprites this button is drawn with, or null to use vanilla's own. */
+	private final @Nullable WidgetSprites widgetSprites;
 
 	public static CustomButton.Builder builder1(Component message, Button.OnPress onPress) {
 		return new CustomButton.Builder(message, onPress);
 	}
 
-	protected CustomButton(int x, int y, int width, int height, Component message, OnPress onPress, CreateNarration createNarration, WidgetSprites widgetSprites) {
+	protected CustomButton(int x, int y, int width, int height, Component message, OnPress onPress, CreateNarration createNarration, @Nullable WidgetSprites widgetSprites) {
 		super(x, y, width, height, message, onPress, createNarration);
 		this.widgetSprites = widgetSprites;
 	}
 
-	public CustomButton setWidget(GUI.Widget widget) {
-		this.widget = widget;
-		return this;
-	}
-
 	@Override
-	protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-		Minecraft minecraft = Minecraft.getInstance();
-//		guiGraphics.setColor(1.0F, 1.0F, 1.0F, this.alpha);
-//		RenderSystem.enableBlend();
-//		RenderSystem.enableDepthTest();
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, widgetSprites.get(this.active, this.isHoveredOrFocused()), this.getX(), this.getY(), this.getWidth(), this.getHeight());
-//		guiGraphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-		int i = this.active ? widget.activeColor : widget.defaultTextColor;
+	protected void extractContents(GuiGraphicsExtractor graphics) {
+		// A button with no sprites of its own is vanilla's, which also covers its disabled and hovered looks.
+		if (widgetSprites == null) {
+			this.extractDefaultSprite(graphics);
+		} else {
+			graphics.blitSprite(GuiPipeline.TEXTURED, widgetSprites.get(this.active, this.isHighlighted()),
+					this.getX(), this.getY(), this.getWidth(), this.getHeight());
+		}
+		// The label's colour comes from the text itself — "<gold>Accept" — like every other name a pack writes.
 		this.extractDefaultLabel(graphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));
 	}
 

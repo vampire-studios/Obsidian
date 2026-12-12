@@ -7,6 +7,7 @@
   "gui.obsidian.processing.inputs": "Inputs",
   "gui.obsidian.processing.result": "Result",
   "gui.obsidian.processing.fuel": "Fuel",
+  "gui.obsidian.processing.cost": "Costs %s",
 
   "menu.obsidian.content_packs": "Content Packs",
 
@@ -64,5 +65,17 @@
   "gui.obsidian.inspect.behaviors": "Behavior fields: %s",
   "gui.obsidian.inspect.processing": "Processing: %s; redstone: %s; comparator: %s",
   "gui.obsidian.inspect.recipe": "Recipe: %s",
-  "gui.obsidian.inspect.open": "Open source"
+  "gui.obsidian.inspect.open": "Open source",
+  "gui.obsidian.processing.craftable": "Showing recipes with available ingredients",
+  "gui.obsidian.objective.delivery": "Deliver %s",
+  "gui.obsidian.objective.hold": "Hold the area with %s player(s)",
+  "gui.obsidian.objective.pattern": "Activate %s",
+  "gui.obsidian.objective.processing": "Process %s",
+  "gui.obsidian.objective.seconds": "%s / %s s",
+  "gui.obsidian.objective.marker": "%s m · %s, %s, %s",
+  "gui.obsidian.objective.position": "Objective centre: %s, %s, %s",
+  "gui.obsidian.objective.more": "+%s more: /obsidian objectives",
+  "gui.obsidian.objective.none": "No tracked objectives nearby.",
+  "key.category.obsidian.abilities": "Pack Abilities",
+  "message.obsidian.objective.complete": "Objective complete: %s"
 }

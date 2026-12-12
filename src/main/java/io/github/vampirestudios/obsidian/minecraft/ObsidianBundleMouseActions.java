@@ -17,19 +17,26 @@ import org.joml.Vector2i;
 public class ObsidianBundleMouseActions implements ItemSlotMouseAction {
 	private final Minecraft minecraft;
 	private final ScrollWheelHandler scrollWheelHandler;
+	private final ItemSlotMouseAction fallback;
 
-	public ObsidianBundleMouseActions(Minecraft minecraft) {
+	public ObsidianBundleMouseActions(Minecraft minecraft, ItemSlotMouseAction fallback) {
 		this.minecraft = minecraft;
 		this.scrollWheelHandler = new ScrollWheelHandler();
+		this.fallback = fallback;
+	}
+
+	private static boolean ours(ItemStack stack) {
+		return stack.getItem() instanceof BundleItem;
 	}
 
 	@Override
 	public boolean matches(Slot slot) {
-		return slot.getItem().getItem() instanceof BundleItem;
+		return ours(slot.getItem()) || fallback.matches(slot);
 	}
 
 	@Override
 	public boolean onMouseScrolled(double d, double e, int i, ItemStack itemStack) {
+		if (!ours(itemStack)) return fallback.onMouseScrolled(d, e, i, itemStack);
 		int j = BundleItem.getNumberOfItemsToShow(itemStack);
 		if (j == 0) {
 			return false;
@@ -50,11 +57,19 @@ public class ObsidianBundleMouseActions implements ItemSlotMouseAction {
 
 	@Override
 	public void onStopHovering(Slot slot) {
+		if (!ours(slot.getItem())) {
+			fallback.onStopHovering(slot);
+			return;
+		}
 		this.unselectedBundleItem(slot.getItem(), slot.index);
 	}
 
 	@Override
 	public void onSlotClicked(Slot slot, ContainerInput containerInput) {
+		if (!ours(slot.getItem())) {
+			fallback.onSlotClicked(slot, containerInput);
+			return;
+		}
 		if (containerInput == ContainerInput.QUICK_MOVE || containerInput == ContainerInput.SWAP) {
 			this.unselectedBundleItem(slot.getItem(), slot.index);
 		}

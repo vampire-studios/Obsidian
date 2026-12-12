@@ -13,6 +13,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.*;
 import net.minecraft.commands.arguments.coordinates.*;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -89,22 +90,22 @@ public final class ObsBrigadier {
 
 		if (p.kind() == ScriptCommand.Kind.ENUM) {
 			var spec = parseEnumSpec(p.defaultLiteral()); // "[a,b]||default"
-			req.suggests((ctx, b) -> {
+			req.suggests(SuggestionProviders.serverOnly((server, ctx, b) -> {
 				// enum choices first
 				spec.choices().forEach(b::suggest);
 				// then provider, if any
 				if (provId != null) {
 					ObsSuggest.get(provId).ifPresent(sugg -> {
 						try {
-							sugg.getSuggestions(ctx, b);
+							sugg.generate(server, ctx, b);
 						} catch (Exception ignored) {
 						}
 					});
 				}
 				return b.buildFuture();
-			});
+			}));
 		} else if (provId != null) {
-			ObsSuggest.get(provId).ifPresent(req::suggests);
+			ObsSuggest.get(provId).ifPresent(sugg -> req.suggests(SuggestionProviders.serverOnly(sugg)));
 		}
 	}
 
@@ -173,12 +174,12 @@ public final class ObsBrigadier {
 
 	private static ArgumentBuilder<CommandSourceStack, ?> toBrigArg(ScriptCommand.Param p) {
 		return switch (p.kind()) {
-			case INTEGER, TIME -> Commands.argument(p.name(), IntegerArgumentType.integer());
-			case FLOAT -> Commands.argument(p.name(), FloatArgumentType.floatArg());
-			case BOOL -> Commands.argument(p.name(), BoolArgumentType.bool());
-			case WORD -> Commands.argument(p.name(), StringArgumentType.word());
-			case TEXT -> Commands.argument(p.name(), StringArgumentType.greedyString());
-			case DURATION -> Commands.argument(p.name(), StringArgumentType.word()); // parse to ticks later
+			case INTEGER, TIME -> Commands.argument(p.name(), IntegerArgument.integer());
+			case FLOAT -> Commands.argument(p.name(), FloatArgument.floatArg());
+			case BOOL -> Commands.argument(p.name(), BooleanArgument.bool());
+			case WORD -> Commands.argument(p.name(), StringArgument.word());
+			case TEXT -> Commands.argument(p.name(), StringArgument.greedyString());
+			case DURATION -> Commands.argument(p.name(), StringArgument.word()); // parse to ticks later
 			case TEAM_COLOR -> Commands.argument(p.name(), TeamColorArgument.teamColor());
 			case HEX_COLOR -> Commands.argument(p.name(), HexColorArgument.hexColor());
 			case ENTITY -> Commands.argument(p.name(), EntityArgument.entity());
@@ -195,11 +196,11 @@ public final class ObsBrigadier {
 			case VEC3 -> Commands.argument(p.name(), Vec3Argument.vec3());
 			case ENUM -> {
 				var spec = parseEnumSpec(p.defaultLiteral());
-				yield Commands.argument(p.name(), StringArgumentType.word())
-						.suggests((_, b) -> {
+				yield Commands.argument(p.name(), StringArgument.word())
+						.suggests(SuggestionProviders.serverOnly((_, _, b) -> {
 							spec.choices.forEach(b::suggest);
 							return b.buildFuture();
-						});
+						}));
 			}
 		};
 	}

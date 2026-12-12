@@ -1,5 +1,4 @@
 {
-  "block_type": "block",
   "information": {
     "name": "Stoneworks Crusher",
     "item_properties": {
@@ -14,49 +13,25 @@
   },
   "behaviour": {
     "processing": {
-      "type": "GRINDER",
+      "type": "processor",
       "recipes": [
         {
           "id": "cobble_to_gravel",
-          "inputs": [
-            {
-              "item": "minecraft:cobblestone"
-            }
-          ],
-          "output": {
-            "item": "minecraft:gravel",
-            "count": 1
-          },
-          "ticks": 160,
-          "experience": 0
+          "input": "minecraft:cobblestone",
+          "result": "minecraft:gravel",
+          "ticks": 160
         },
         {
           "id": "gravel_to_sand",
-          "inputs": [
-            {
-              "item": "minecraft:gravel"
-            }
-          ],
-          "output": {
-            "item": "minecraft:sand",
-            "count": 1
-          },
-          "ticks": 160,
-          "experience": 0
+          "input": "minecraft:gravel",
+          "result": "minecraft:sand",
+          "ticks": 160
         },
         {
           "id": "stone_to_grit",
-          "inputs": [
-            {
-              "item": "minecraft:stone"
-            }
-          ],
-          "output": {
-            "item": "stoneworks_example:stone_grit",
-            "count": 2
-          },
-          "ticks": 120,
-          "experience": 0
+          "input": "minecraft:stone",
+          "result": { "id": "stoneworks_example:stone_grit", "count": 2 },
+          "ticks": 120
         }
       ]
     }

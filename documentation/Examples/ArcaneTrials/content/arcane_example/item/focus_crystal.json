@@ -1,0 +1,46 @@
+{
+  "information": {
+    "name": "Focus Crystal",
+    "item_properties": {
+      "item_group": "arcane_example:main",
+      "max_stack_size": 1,
+      "max_damage": 64
+    }
+  },
+  "rendering": {
+    "item_model": "minecraft:item/echo_shard"
+  },
+  "lore": [
+    "Hold it and press the Focus key to heal for 15 mana."
+  ],
+  "events": {
+    "key_press:arcane_example:focus": [
+      {
+        "action": "play_sound",
+        "sound": "minecraft:block.beacon.power_select",
+        "conditions": [
+          { "condition": "counter", "counter": "arcane_example:mana", "min": 15 }
+        ]
+      },
+      {
+        "action": "damage_item",
+        "amount": 1,
+        "conditions": [
+          { "condition": "counter", "counter": "arcane_example:mana", "min": 15 }
+        ]
+      },
+      {
+        "action": "heal",
+        "amount": 6,
+        "conditions": [
+          {
+            "condition": "counter",
+            "counter": "arcane_example:mana",
+            "spend": 15,
+            "message": "Not enough mana"
+          }
+        ]
+      }
+    ]
+  }
+}

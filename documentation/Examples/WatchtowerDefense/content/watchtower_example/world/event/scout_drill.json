@@ -56,7 +56,7 @@
     "participation": [
       {
         "action": "give_item",
-        "item": "watchtower_example:service_token",
+        "id": "watchtower_example:service_token",
         "count": 2
       }
     ],
@@ -64,8 +64,7 @@
     "contribution": [
       {
         "action": "give_item",
-        "item": "watchtower_example:service_token",
-        "count": 1
+        "id": "watchtower_example:service_token"
       }
     ]
   },

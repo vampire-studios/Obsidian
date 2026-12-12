@@ -31,12 +31,15 @@ public class DaggerItemImpl extends ItemImpl {
 	@Override
 	public void hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
 		super.hurtEnemy(stack, target, attacker);
-		if (!(attacker instanceof Player player)) return;
+		if (!(attacker instanceof Player player) || target.level().isClientSide() || !target.isAlive()) return;
 
 		WeaponItem weapon = weapon();
 		if (weapon.backstab_multiplier > 1.0f && isBackstab(attacker, target)) {
 			float bonusDamage = weapon.attackDamage * (weapon.backstab_multiplier - 1.0f);
-			target.hurt(player.damageSources().playerAttack(player), bonusDamage);
+			if (bonusDamage > 0) {
+				target.setInvulnerableTime(0);
+				target.hurt(player.damageSources().playerAttack(player), bonusDamage);
+			}
 		}
 	}
 }

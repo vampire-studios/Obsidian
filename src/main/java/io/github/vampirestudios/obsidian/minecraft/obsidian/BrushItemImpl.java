@@ -31,7 +31,8 @@ public class BrushItemImpl extends BrushItem {
 
 	@Override
 	public boolean isFoil(ItemStack stack) {
-		return item.information.getItemSettings().hasEnchantmentGlint.orElse(stack.isEnchanted());
+		var glint = item.information.getItemSettings().hasEnchantmentGlint;
+		return glint != null ? glint.orElse(super.isFoil(stack)) : super.isFoil(stack);
 	}
 
 	@Override

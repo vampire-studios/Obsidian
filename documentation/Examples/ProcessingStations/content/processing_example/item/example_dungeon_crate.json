@@ -1,0 +1,33 @@
+{
+  "type": "CUSTOM_MENU",
+  "information": { "name": "Example Dungeon Crate" },
+  "rendering": { "item_model": "minecraft:item/bundle" },
+  "menu_config": {
+    "title": "<aqua>Dungeon Haul",
+    "rows": 3,
+    "gui": {
+      "preset": "obsidian:dark",
+      "text_shadow": true,
+      "animation": { "open": "SLIDE", "waiting": "CYCLE", "landing": "DROP", "landing_millis": 220 }
+    },
+    "loot_pool": {
+      "mode": "CLAIM",
+      "loot_table": "minecraft:chests/simple_dungeon",
+      "consume": true,
+      "reveal_ticks": 6,
+      "reveal_sound": "minecraft:block.note_block.hat",
+      "finish_sound": "minecraft:block.chest.close",
+      "preview_items": [
+        "minecraft:gold_ingot",
+        "minecraft:iron_ingot",
+        "minecraft:bread",
+        "minecraft:bone",
+        "minecraft:gunpowder"
+      ],
+      "entries": []
+    }
+  },
+  "lore": [
+    "Rolls a vanilla dungeon chest. Take the rewards out yourself."
+  ]
+}

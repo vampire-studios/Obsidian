@@ -2,7 +2,7 @@ package io.github.vampirestudios.obsidian.threadhandlers.assets_temp;
 
 import io.github.vampirestudios.obsidian.client.palette.PaletteAssets;
 import io.github.vampirestudios.obsidian.api.obsidian.RenderModeModel;
-import io.github.vampirestudios.obsidian.api.obsidian.SpecialText;
+import io.github.vampirestudios.obsidian.api.obsidian.PackText;
 import io.github.vampirestudios.obsidian.api.obsidian.TextureAndModelInformation;
 import io.github.vampirestudios.obsidian.api.obsidian.item.Item;
 import io.github.vampirestudios.obsidian.api.obsidian.item.RangedWeaponItem;
@@ -198,7 +198,7 @@ public class ItemInitThread implements Runnable {
 		PaletteAssets.applyTints(item, model);
 
 		if (item.lore != null) {
-			for (SpecialText lore : item.getLore()) {
+			for (PackText lore : item.getLore()) {
 				if (lore.textType != null && lore.textType.equals("translatable")) {
 					lore.translations.forEach((languageId, name) -> ClientInit.addTranslation(
 							item.information.id.getNamespace(), languageId, lore.text, name

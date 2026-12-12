@@ -3,6 +3,7 @@ package io.github.vampirestudios.obsidian.minecraft.obsidian;
 import io.github.vampirestudios.obsidian.api.EventActionHandler;
 import io.github.vampirestudios.obsidian.api.obsidian.block.BushProperties;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -23,7 +24,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
@@ -161,7 +164,7 @@ public class BushBlockImpl extends VegetationBlock implements BonemealableBlock,
 
 		if (!level.isClientSide()) {
 			int count = bush.berriesAt(current, level.getRandom());
-			if (count > 0) popResource(level, pos, new ItemStack(berry(), count));
+			if (count > 0) popResource(level, pos, berries(level, count));
 
 			SoundEvent sound = bush.getPickSound();
 			if (sound != null) {
@@ -173,13 +176,12 @@ public class BushBlockImpl extends VegetationBlock implements BonemealableBlock,
 		return InteractionResult.SUCCESS;
 	}
 
-	/** What picking gives: the declared berry, or the bush's own item when it named none. */
-	private Item berry() {
-		if (bush.berry != null) {
-			Item declared = BuiltInRegistries.ITEM.getValue(bush.berry);
-			if (declared != null) return declared;
-		}
-		return this.asItem();
+	/** What picking gives: the declared berry, or the bush's own item when it named none or it cannot be read. */
+	private ItemStack berries(Level level, int count) {
+		ItemStack declared = bush.berry == null ? ItemStack.EMPTY : bush.berry.stack(level.registryAccess());
+		ItemStack stack = declared.isEmpty() ? new ItemStack(this.asItem()) : declared;
+		stack.setCount(count);
+		return stack;
 	}
 
 	@Override
@@ -245,8 +247,32 @@ public class BushBlockImpl extends VegetationBlock implements BonemealableBlock,
 	@Override
 	public FluidState getFluidState(BlockState state) {
 		return waterloggable && state.getValue(WATERLOGGED)
-				? Fluids.WATER.getSource(false)
+				? Fluids.WATER.getSource()
 				: super.getFluidState(state);
+	}
+
+	@Override
+	public boolean canPlaceLiquid(@Nullable LivingEntity entity, BlockGetter level, BlockPos pos, BlockState state, FluidState fluid) {
+		return waterloggable && SimpleWaterloggedBlock.super.canPlaceLiquid(entity, level, pos, state, fluid);
+	}
+
+	@Override
+	public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluidState) {
+		return waterloggable && SimpleWaterloggedBlock.super.placeLiquid(level, pos, state, fluidState);
+	}
+
+	@Override
+	public ItemStack pickupBlock(@Nullable LivingEntity entity, LevelAccessor level, BlockPos pos, BlockState state) {
+		return waterloggable ? SimpleWaterloggedBlock.super.pickupBlock(entity, level, pos, state) : ItemStack.EMPTY;
+	}
+
+	@Override
+	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess tickAccess, BlockPos pos,
+	                                 Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+		if (waterloggable && state.getValue(WATERLOGGED)) {
+			tickAccess.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+		}
+		return super.updateShape(state, level, tickAccess, pos, direction, neighborPos, neighborState, random);
 	}
 
 	/* ---------------------------------------- bone meal ---------------------------------------- */

@@ -3,7 +3,7 @@ package io.github.vampirestudios.obsidian.addon_modules.todo;
 import io.github.vampirestudios.obsidian.api.SubItemGroup;
 import io.github.vampirestudios.obsidian.api.obsidian.AddonModule;
 import io.github.vampirestudios.obsidian.api.obsidian.IAddonPack;
-import io.github.vampirestudios.obsidian.api.obsidian.NameInformation;
+import io.github.vampirestudios.obsidian.api.obsidian.PackText;
 import io.github.vampirestudios.obsidian.utils.AddonFormats;
 import io.github.vampirestudios.obsidian.utils.BasicAddonInfo;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -28,7 +28,7 @@ public class SubItemGroups implements AddonModule {
 			Identifier tabId = Identifier.fromNamespaceAndPath(id.modId(), AddonFormats.baseName(file));
 			itemGroup.id = tabId;
 			if (itemGroup.name == null) {
-				itemGroup.name = new NameInformation();
+				itemGroup.name = new PackText();
 			}
 
 //            ItemSubGroup.Builder builder = new ItemSubGroup.Builder(tab, tabId, Component.literal(WordUtils.capitalizeFully(tabId.getPath())));

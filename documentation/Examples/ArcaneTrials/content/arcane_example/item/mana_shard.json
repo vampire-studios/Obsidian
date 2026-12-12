@@ -1,0 +1,37 @@
+{
+  "information": {
+    "name": "Mana Shard",
+    "item_properties": {
+      "item_group": "arcane_example:main"
+    }
+  },
+  "rendering": {
+    "item_model": "minecraft:item/amethyst_shard"
+  },
+  "lore": [
+    "Right-click to restore 40 mana."
+  ],
+  "events": {
+    "on_use": [
+      {
+        "action": "play_sound",
+        "sound": "minecraft:block.amethyst_block.chime",
+        "conditions": [
+          { "condition": "counter", "counter": "arcane_example:mana", "max": 99 }
+        ]
+      },
+      {
+        "action": "consume_item",
+        "conditions": [
+          {
+            "condition": "counter",
+            "counter": "arcane_example:mana",
+            "max": 99,
+            "message": "Your mana is already full."
+          }
+        ]
+      },
+      { "action": "add_counter", "counter": "arcane_example:mana", "amount": 40, "max": 100 }
+    ]
+  }
+}

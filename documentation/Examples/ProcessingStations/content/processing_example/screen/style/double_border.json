@@ -1,0 +1,4 @@
+{
+  "parent": "processing_example:workshop",
+  "frames": { "panel": "DOUBLE_BORDER", "slot": "DOUBLE_BORDER", "button": "DOUBLE_BORDER" }
+}

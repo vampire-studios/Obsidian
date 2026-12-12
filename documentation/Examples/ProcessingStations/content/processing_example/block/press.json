@@ -1,16 +1,14 @@
 {
-  "block_type": "block",
   "information": { "name": "Example Press" },
   "behaviour": {
     "processing": {
-      "type": "CUSTOM",
-      "input_slots": 1,
+      "type": "processor",
       "speed": 3,
       "recipes": [
         {
           "id": "iron_to_nuggets",
-          "inputs": [{ "item": "minecraft:iron_ingot" }],
-          "output": { "item": "minecraft:iron_nugget", "count": 9 },
+          "input": "minecraft:iron_ingot",
+          "result": { "id": "minecraft:iron_nugget", "count": 9 },
           "ticks": 120
         }
       ]
